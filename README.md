@@ -6,6 +6,10 @@
 
 Developed by **`david_k_`** · MIT License · Native C17 and Win32
 
+[**Download Pulse for Windows x64 (ZIP)**](https://github.com/David35872/Pulse/archive/refs/heads/main.zip) · [Verify the executable](SHA256SUMS.txt) · [Build from source](#build-and-test)
+
+![Pulse showing the performance graph, process list, CPU affinity and action log](docs/screenshots/overview.png)
+
 ## What you can do
 
 - Switch between all running processes and apps with visible windows.
@@ -16,9 +20,17 @@ Developed by **`david_k_`** · MIT License · Native C17 and Win32
 
 For example, to give a background application less CPU priority until it closes, right-click it and select **CPU Priority → Current → Below Normal**.
 
+## Compact system monitor
+
+Double-click the graph to open a separate monitor. Click its bottom strip to keep it on top while you work.
+
+![Pulse System Monitor with CPU, GPU and memory readings](docs/screenshots/monitor.png)
+
+Both screenshots were captured directly from the [portable executable](Pulse.exe) on a [Windows Server 2022 GitHub Actions runner](https://github.com/David35872/Pulse/actions/runs/52312800547). The process names and resource usage belong to that temporary machine.
+
 ## Download
 
-Choose **Code → Download ZIP** on GitHub. The archive includes the portable Windows executable and its source code. No installer is required.
+[Download the ZIP](https://github.com/David35872/Pulse/archive/refs/heads/main.zip) or choose **Code → Download ZIP**. The archive includes the portable Windows executable and its source code. No installer is required.
 
 ## Run
 
@@ -50,7 +62,7 @@ python3 tools/verify.py
 sha256sum -c SHA256SUMS.txt
 ~~~
 
-Windows runtime tests remain pending. Verify UAC approval and cancellation, standard accounts, Desktop shortcut, sign-in startup and tray exit on each target system.
+The packaged executable passed a startup and window capture check on Windows Server 2022. Full Windows 10 and 11 testing is pending, including UAC approval and cancellation, standard accounts, desktop shortcuts, sign-in startup and tray exit.
 
 ## License
 
