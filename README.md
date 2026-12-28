@@ -8,6 +8,8 @@ Developed by **`david_k_`** · MIT License · Native C17 and Win32
 
 [**Download Pulse for Windows x64 (ZIP)**](https://github.com/David35872/Pulse/archive/refs/heads/main.zip) · [Verify the executable](SHA256SUMS.txt) · [Build from source](#build-and-test)
 
+<a href="https://ko-fi.com/david3587"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support Pulse on Ko-fi"></a>
+
 ![Pulse showing the performance graph, process list, CPU affinity and action log](docs/screenshots/overview.png)
 
 ## What you can do
