@@ -1,0 +1,70 @@
+#include "../src/win.h"
+#include "../src/core.h"
+#include "../src/state.h"
+#include "../src/controls.h"
+#include "../src/monitor.h"
+static D diagnostic;
+static I testChild(void){
+ hardware();
+ D len=GetModuleFileNameW(0,exe,COUNT(exe));if(!len||len>=COUNT(exe)){diagnostic=GetLastError();return 1;}
+ W command[1200];fmt(command,L"\"%ls\" --test-child",exe);
+ struct {D size;B space[100];} si={104,{0}};
+ struct {H process,thread;D pid,tid;} child={0};
+ if(!CreateProcessW(exe,command,0,0,0,0,0,0,&si,&child)){diagnostic=GetLastError();return 2;}
+ I result=3;D n=0;H h=0;
+ if(snapshot(&n)){
+  qsort(scratch,n,sizeof *scratch,pidOrder);
+  Row*r=byPid(scratch,n,child.pid);
+  if(r&&r->birth){
+   Target t={child.pid,r->birth,{0}};
+   result=4;
+   diagnostic=acquire(&t,0,&h);
+   if(!diagnostic){
+    CloseHandle(h);h=0;
+    Rule rule={0};copy(rule.path,t.path);rule.value[CPU]=5;
+    seal(&db);result=5;
+    if(update(&db,&rule)){
+     inspect(r);result=6;
+     if(r->rule==0&&GetPriorityClass(child.process)==16384){
+      result=7;t.birth++;
+      diagnostic=acquire(&t,1,&h);
+      if(diagnostic==1168){
+       diagnostic=0;
+       t.birth--;result=8;
+       if(SetPriorityClass(child.process,32)){
+        inspect(r);result=GetPriorityClass(child.process)==32?0:9;
+       }else diagnostic=GetLastError();
+      }
+     }
+    }
+   }
+  }
+ }
+ if(h)CloseHandle(h);
+ CloseHandle(child.thread);WaitForSingleObject(child.process,6000);CloseHandle(child.process);
+ return result;
+}
+#ifdef PULSE_GNU
+__attribute__((noinline))
+#endif
+static I runTest(void){
+ I argc=0;W**argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+ I child=argv&&argc==2&&!lstrcmpW(argv[1],L"--test-child");if(argv)LocalFree(argv);
+ if(child){Sleep(4000);return 0;}
+ I code=testChild();W message[1024];
+ if(code){
+  static const Str step[]={L"",L"Read executable path",L"Create child process",L"Read child snapshot",
+   L"Verify child identity and permissions",L"Validate rule",L"Apply and read Below Normal",
+   L"Reject mismatched creation time",L"Restore Normal",L"Preserve Current setting"};
+  W error[96]={0};
+  if(diagnostic)fmt(error,L"\nWindows error 0x%08X",diagnostic);
+  fmt(message,L"FAIL - step %d: %ls%ls\n%ls\n\nPress Ctrl+C to copy this message.",code,step[code],error,events?status:L"");
+ }
+ else copy(message,L"PASS - child snapshot, identity, automatic priority, PID reuse guard and Current override.");
+ MessageBoxW(0,message,L"Pulse Check",code?48:64);return code;
+}
+#ifdef _MSC_VER
+int main(void){return runTest();}
+#else
+ENTRY(runTest)
+#endif

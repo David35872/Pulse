@@ -1,0 +1,10 @@
+/build/
+/dist/
+*.zip
+*.pdb
+*.obj
+*.pfx
+*.key
+.env
+__pycache__/
+/captures/

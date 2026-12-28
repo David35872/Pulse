@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p build
+gcc -O2 -Wall -Wextra -Werror -fshort-wchar -o build/policy_opt tests/policy.c
+./build/policy_opt
+gcc -O2 -fno-builtin -fshort-wchar -ffunction-sections -fdata-sections -Wl,--gc-sections tests/controls.c -o build/controls
+./build/controls
+echo 'PASS - settings, API errors, unavailable API, CPU groups and read-back mismatch'
+
+gcc -O2 -Wall -Wextra -Werror tests/logpane.c -o build/logpane
+./build/logpane
+
+gcc -O2 -Wall -Werror -fshort-wchar -fno-builtin -Wno-unused-function tests/startup.c -o build/startup
+./build/startup
+
+gcc -O2 -Wall -Werror -fshort-wchar -fno-builtin -Wno-unused-function tests/layout.c -o build/layout
+./build/layout
+
+gcc -O2 -Wall -Wextra -Werror tests/history.c -o build/history
+./build/history
+
+gcc -O2 -fno-builtin -fshort-wchar -ffunction-sections -fdata-sections -Wl,--gc-sections tests/elevation.c -o build/elevation
+./build/elevation

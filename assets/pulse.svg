@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 256 256" role="img" aria-labelledby="name">
+  <title id="name">Pulse</title>
+  <defs>
+    <path id="monogram" d="M44 24H138A74 74 0 0 1 138 172H94V216L78 232H44Z"/>
+    <clipPath id="bowl"><use href="#monogram"/></clipPath>
+  </defs>
+  <use href="#monogram" fill="#8ED957"/>
+  <path clip-path="url(#bowl)" d="M70 104H104L125 73L154 128L171 104H220" fill="none" stroke="#191919" stroke-width="15" stroke-linejoin="miter"/>
+</svg>

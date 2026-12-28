@@ -1,0 +1,41 @@
+1 ICON "assets\\pulse.ico"
+1 24 "assets\\app.manifest"
+#ifdef SETUP
+101 RCDATA "dist\\Pulse.exe"
+#define DESC "Pulse Setup"
+#define BINNAME "PulseSetup"
+#define BASENAME "PulseSetup.exe"
+#elif defined(CHECK)
+#define DESC "Pulse Diagnostics"
+#define BINNAME "PulseCheck"
+#define BASENAME "PulseCheck.exe"
+#else
+#define DESC "Pulse Process Manager"
+#define BINNAME "Pulse"
+#define BASENAME "Pulse.exe"
+#endif
+1 VERSIONINFO
+FILEVERSION 9,0,0,0
+PRODUCTVERSION 9,0,0,0
+FILEFLAGSMASK 0x3f
+FILEFLAGS 0
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "FileDescription", DESC
+   VALUE "InternalName", BINNAME
+   VALUE "ProductName", "Pulse"
+   VALUE "FileVersion", "9.0.0.0"
+   VALUE "ProductVersion", "9.0.0.0"
+   VALUE "OriginalFilename", BASENAME
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END
