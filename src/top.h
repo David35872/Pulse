@@ -65,7 +65,7 @@ static void topMenu(I which){
   item(root,8,L"Open installed location",0,0);
  }else{
   item(root,45,L"Using Pulse...",0,0);item(root,46,L"Permissions and error codes",0,0);
-  divider(root);item(root,47,L"About Pulse",0,0);
+  divider(root);item(root,51,L"Support Pulse",0,0);item(root,47,L"About Pulse",0,0);
  }
  Point pt={px(menuX[which]),px(23)};ClientToScreen(window,&pt);
  I cmd=popupAt(root,pt);
@@ -107,6 +107,9 @@ static void topMenu(I which){
  else if(cmd==45)MessageBoxW(window,L"Select a process and right-click it, or use Options.\nCurrent changes this instance. Always saves a rule.\n\nCPU Sets: select CPUs, then OK. Clear restores automatic scheduling. Use + for a session preset.\n\nCtrl+F searches. Shift + mouse wheel scrolls columns. Close hides Pulse in the tray.",NAME,64);
  else if(cmd==46)MessageBoxW(window,L"0xC0000061: The required privilege is missing. Windows may deny I/O priority changes even when elevated.\n\n0x00000005: Access denied or blocked by a safety check. Critical and protected targets cannot be changed.",NAME,64);
  else if(cmd==47)MessageBoxW(window,L"Pulse  |  R9  |  Windows x64\nDeveloped by david_k_\n\nFree and open source under the MIT License.\nNo paid upgrades or subscription prompts.",L"About Pulse",64);
+ else if(cmd==51){
+  if((L)ShellExecuteW(window,L"open",L"https://ko-fi.com/david3587",0,0,1)<=32)warn(window,L"Could not open the Ko-fi support page.");
+ }
  else if(cmd>=700)choosePower(cmd);
  if(cmd==3&&ask(window,L"Delete every saved rule and its backup? This cannot be undone. Running processes and Windows settings will not change.")){
   zero(stage);seal(&stage);
