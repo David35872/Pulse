@@ -1,0 +1,83 @@
+name: Publish Pulse 10.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish10.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - name: Download the public main ZIP and run the packaged Windows files
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/David35872/Pulse/archive/refs/heads/main.zip'
+          $ok = $false
+          foreach ($n in 1..5) {
+            try { Invoke-WebRequest $url -UseBasicParsing -OutFile main.zip }
+            catch { if ($n -eq 5) { throw }; Start-Sleep 8; continue }
+            Expand-Archive main.zip -DestinationPath download -Force
+            $path = "$pwd\download\Pulse-main"
+            if ((Get-FileHash "$path\Pulse.exe").Hash -eq 'ac0285b6fc9cfdc19605f3db449a05fc189e850bf725f98eaf4ef4411770cf35') { $ok = $true; break }
+            Start-Sleep 8
+          }
+          if (!$ok) { throw 'Unexpected root executable in downloaded ZIP' }
+          Set-Location $path
+          Get-Content release/SHA256SUMS.txt | ForEach-Object {
+            $hash,$file = $_ -split '  '
+            $target = if ($file -eq 'Pulse.exe') { $file } else { "release/$file" }
+            if ((Get-FileHash $target).Hash -ne $hash) { throw "Checksum mismatch for $file" }
+          }
+          $check = Start-Process "$pwd\release\PulseCheck.exe" -ArgumentList '--ci' -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw "PulseCheck step $($check.ExitCode)" }
+          $app = Start-Process "$pwd\Pulse.exe" -PassThru
+          try {
+            Start-Sleep 8
+            $sample = Get-Process -Id $app.Id
+            $start = $sample.CPU
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep 15
+            $end = Get-Process -Id $app.Id
+            $cpu = 100 * ($end.CPU - $start) / ($watch.Elapsed.TotalSeconds * [Environment]::ProcessorCount)
+            "Pulse desktop CPU {0:N3}% / working set {1:N2} MiB / processor time from {2} to {3} s" -f $cpu, ($end.WorkingSet64 / 1MB), $start, $end.CPU
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding -or $app.MainWindowTitle -ne 'Pulse') { throw 'Unexpected application window' }
+            Write-Output 'Verified archive main.zip on Windows. Pulse opened and responded.'
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify binaries and build release ZIP
+        run: |
+          set -eu
+          sh tests/local.sh
+          mkdir -p dist
+          cp Pulse.exe release/*.exe dist/
+          python3 tools/verify.py
+          diff -u release/SHA256SUMS.txt dist/SHA256SUMS.txt
+          python3 tools/release.py
+      - name: Publish new release and verify all downloaded files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create v10.0.0 dist/Pulse.exe dist/PulseSetup.exe dist/PulseCheck.exe dist/Pulse-10.0.0-x64.zip dist/SHA256SUMS.txt --title 'Pulse 10.0.0' --notes-file CHANGELOG.md --target "$GITHUB_SHA"
+          gh release download v10.0.0 -D downloaded
+          cmp dist/SHA256SUMS.txt downloaded/SHA256SUMS.txt
+          cd downloaded
+          sha256sum --check SHA256SUMS.txt
+          unzip -t Pulse-10.0.0-x64.zip
+          unzip -p Pulse-10.0.0-x64.zip Pulse.exe | cmp - Pulse.exe
+          echo 'Verified archive and published executables'
