@@ -2,6 +2,7 @@
 #include "core.h"
 #include "state.h"
 #include "controls.h"
+#define PULSE_ENGINE
 #include "monitor.h"
 #include "system.h"
 static H instance,search,maskBox;
@@ -11,6 +12,8 @@ static H pulseIcon(I size){
 }
 static I scroll,selected=-1;
 static U selBirth;
+#include "policy.h"
+#include "engine.h"
 #include "actions.h"
 #include "ui.h"
 #include "layout.h"
@@ -18,6 +21,11 @@ static U selBirth;
 static Tray tray;
 static I inTray,ready;
 static D taskbar;
+static void notifyGame(Str text){
+ if(!inTray)return;
+ Tray n=tray;n.flags=16;n.infoflags=1;copy(n.title,L"Pulse");copy(n.info,text);
+ if(!Shell_NotifyIconW(1,&n))record(L"Tray notification unavailable.",1);
+}
 static void resize(void){
  Rect r;GetClientRect(window,&r);if(!r.r||!r.b)return;
  width=dip(r.r);height=dip(r.b);positionMask();
@@ -209,7 +217,8 @@ static L procedure(H w,D m,U a,L b){
   else if(ask(w,L"System tray unavailable. Exit Pulse?"))DestroyWindow(w);
   return 0;
  case 0x11:if(ready)saveLayout();return 1;
- case 2:if(ready)saveLayout();ready=0;if(widgets)DestroyWindow(widgets);if(properties)DestroyWindow(properties);KillTimer(w,1);Shell_NotifyIconW(2,&tray);PostQuitMessage(0);return 0;
+ case 0x16:if(a&&ready)automate(GetTickCount64(),1);return 0;
+ case 2:if(ready){saveLayout();automate(GetTickCount64(),1);}ready=0;if(widgets)DestroyWindow(widgets);if(properties)DestroyWindow(properties);KillTimer(w,1);Shell_NotifyIconW(2,&tray);PostQuitMessage(0);return 0;
  }
  return DefWindowProcW(w,m,a,b);
 }
@@ -271,7 +280,7 @@ static I run(void){
  SendMessageW(search,0x30,(U)fonts[1],1);SendMessageW(search,0xc5,127,0);
  resize();taskbar=RegisterWindowMessageW(L"TaskbarCreated");
  if(!initStorage()){warn(window,L"Cannot open the local settings directory.");return 1;}
- installTray();ready=1;
+ loadOptions();installTray();ready=1;
  if(!SetTimer(window,1,intervals[speed],0)){warn(window,L"Cannot start monitoring.");DestroyWindow(window);return 1;}
  if(!silent)onboarding();
  if(!silent||!inTray)ShowWindow(window,maximized?3:5);

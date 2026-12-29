@@ -2,7 +2,38 @@
 #include "../src/core.h"
 #include "../src/state.h"
 #include "../src/controls.h"
+#define PULSE_ENGINE
 #include "../src/monitor.h"
+#include "../src/policy.h"
+#include "../src/engine.h"
+static void notifyGame(Str text){(void)text;}
+static I testGaming(Row*r,Target t,H child){
+ Managed m={0};m.id=t;defaults(&options);options.optimize=1;
+ U now=GetTickCount64();
+ reconcile(r,&m,BALANCED_GAME,0,0,now,0,0);
+ if(GetPriorityClass(child)!=32)return 10;
+ zero(db);seal(&db);zero(m);m.id=t;
+ reconcile(r,&m,BALANCED_GAME,0,0,now,0,0);
+ if(GetPriorityClass(child)!=32768||!(m.owned&1))return 11;
+ reconcile(r,&m,0,0,0,now,0,1);
+ if(GetPriorityClass(child)!=32||m.owned)return 12;
+ reconcile(r,&m,BALANCED_GAME,0,0,now,0,0);
+ if(!SetPriorityClass(child,16384))return 13;
+ reconcile(r,&m,0,0,0,now,0,1);
+ if(GetPriorityClass(child)!=16384)return 14;
+ if(!SetPriorityClass(child,32))return 15;
+ zero(m);m.id=t;r->manual=1;
+ reconcile(r,&m,BALANCED_GAME,0,0,now,0,0);
+ if(GetPriorityClass(child)!=32)return 16;
+ r->manual=0;options.balance=1;
+ zero(m);m.id=t;
+ reconcile(r,&m,0,0,t.pid,now,1,0);
+ if(GetPriorityClass(child)!=32)return 17;
+ m.applied.value[CPU]=5;m.original.value[CPU]=4;m.owned=m.balanced=1;
+ if(!SetPriorityClass(child,16384))return 18;
+ r->excluded=1;reconcile(r,&m,0,0,1,now,1,0);
+ return GetPriorityClass(child)==32&&!m.balanced?0:19;
+}
 static D diagnostic;
 static I testChild(void){
  hardware();
@@ -32,7 +63,7 @@ static I testChild(void){
        diagnostic=0;
        t.birth--;result=8;
        if(SetPriorityClass(child.process,32)){
-        inspect(r);result=GetPriorityClass(child.process)==32?0:9;
+        inspect(r);result=GetPriorityClass(child.process)==32?testGaming(r,t,child.process):9;
        }else diagnostic=GetLastError();
       }
      }
@@ -49,18 +80,21 @@ __attribute__((noinline))
 #endif
 static I runTest(void){
  I argc=0;W**argv=CommandLineToArgvW(GetCommandLineW(),&argc);
- I child=argv&&argc==2&&!lstrcmpW(argv[1],L"--test-child");if(argv)LocalFree(argv);
+ I child=argv&&argc==2&&!lstrcmpW(argv[1],L"--test-child");
+ I ci=argv&&argc==2&&!lstrcmpW(argv[1],L"--ci");if(argv)LocalFree(argv);
  if(child){Sleep(4000);return 0;}
- I code=testChild();W message[1024];
+ I code=testChild();if(ci)return code;W message[1024];
  if(code){
   static const Str step[]={L"",L"Read executable path",L"Create child process",L"Read child snapshot",
    L"Verify child identity and permissions",L"Validate rule",L"Apply and read Below Normal",
-   L"Reject mismatched creation time",L"Restore Normal",L"Preserve Current setting"};
+   L"Reject mismatched creation time",L"Restore Normal",L"Preserve Current setting",
+   L"Respect Always",L"Apply Balanced Gaming",L"Restore game priority",L"Set external priority",L"Preserve external priority",L"Reset test child",
+   L"Respect manual override",L"Protect foreground",L"Prepare excluded child",L"Restore excluded priority"};
   W error[96]={0};
   if(diagnostic)fmt(error,L"\nWindows error 0x%08X",diagnostic);
   fmt(message,L"FAIL - step %d: %ls%ls\n%ls\n\nPress Ctrl+C to copy this message.",code,step[code],error,events?status:L"");
  }
- else copy(message,L"PASS - child snapshot, identity, automatic priority, PID reuse guard and Current override.");
+ else copy(message,L"PASS - child snapshot, identity, automatic priority, PID reuse guard, Current and Always, gaming, restoration, foreground and exclusion checks.");
  MessageBoxW(0,message,L"Pulse Check",code?48:64);return code;
 }
 #ifdef _MSC_VER

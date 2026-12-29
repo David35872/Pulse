@@ -39,6 +39,7 @@ static void topMenu(I which){
   item(root,19,L"Show Actions Log",!hideLog,0);
   item(root,16,L"Find process...",0,0);
  }else if(which==3){
+  addOptions(root,live);
   H general=menu(),rate=menu();
   item(general,17,L"Windows Startup Apps...",0,0);
   for(I i=0;i<4;i++){W line[32];fmt(line,L"%u ms",intervals[i]);item(rate,20+i,line,speed==i,0);}
@@ -61,7 +62,7 @@ static void topMenu(I which){
   item(root,704,L"Power settings...",0,0);item(root,17,L"Startup Apps...",0,0);
   divider(root);item(root,42,L"Windows Task Manager",0,0);
  }else if(which==5){
-  item(root,43,L"What's new in Pulse R9",0,0);item(root,44,L"How to update Pulse",0,0);
+  item(root,43,L"What's new in Pulse 10.0.0",0,0);item(root,44,L"How to update Pulse",0,0);
   item(root,8,L"Open installed location",0,0);
  }else{
   item(root,45,L"Using Pulse...",0,0);item(root,46,L"Permissions and error codes",0,0);
@@ -71,6 +72,7 @@ static void topMenu(I which){
  I cmd=popupAt(root,pt);
  if(cmd==1){saveLayout();ShowWindow(window,0);}
  else if(cmd==2)changeStartup(!registered(exe));
+ else if(cmd>=501&&cmd<=535)optionCommand(cmd,(D)selected,selBirth);
  else if(cmd==600){
   W desktop[260],path[512];
   if(SHGetFolderPathW(0,16,0,0,desktop))warn(window,L"Could not locate your Desktop.");
@@ -102,11 +104,11 @@ static void topMenu(I which){
   W path[512],sys[260];D n=GetSystemDirectoryW(sys,260);
   if(n&&n<260){fmt(path,L"%ls\\Taskmgr.exe",sys);if((L)ShellExecuteW(window,L"open",path,0,sys,1)<=32)warn(window,L"Could not start Task Manager.");}
  }
- else if(cmd==43)MessageBoxW(window,L"Pulse R9\n\nPulse asks Windows for administrator approval on launch for split-token accounts. Choose Main > Create desktop shortcut to add a shortcut.",NAME,64);
+ else if(cmd==43)MessageBoxW(window,L"Pulse 10.0.0\n\nPulse Balance, exact-path exclusions and opt-in game profiles are available in Options. Select a game to add it.",NAME,64);
  else if(cmd==44)MessageBoxW(window,L"Exit Pulse from the tray, extract the new package to a permanent folder and open Pulse.exe. For an installed copy, use dist\\PulseSetup.exe and choose Yes. Rules are retained.",NAME,64);
  else if(cmd==45)MessageBoxW(window,L"Select a process and right-click it, or use Options.\nCurrent changes this instance. Always saves a rule.\n\nCPU Sets: select CPUs, then OK. Clear restores automatic scheduling. Use + for a session preset.\n\nCtrl+F searches. Shift + mouse wheel scrolls columns. Close hides Pulse in the tray.",NAME,64);
  else if(cmd==46)MessageBoxW(window,L"0xC0000061: The required privilege is missing. Windows may deny I/O priority changes even when elevated.\n\n0x00000005: Access denied or blocked by a safety check. Critical and protected targets cannot be changed.",NAME,64);
- else if(cmd==47)MessageBoxW(window,L"Pulse  |  R9  |  Windows x64\nDeveloped by david_k_\n\nFree and open source under the MIT License.\nNo paid upgrades or subscription prompts.",L"About Pulse",64);
+ else if(cmd==47)MessageBoxW(window,L"Pulse  |  10.0.0  |  Windows x64\nDeveloped by david_k_\n\nFree and open source under the MIT License.\nNo paid upgrades or subscription prompts.",L"About Pulse",64);
  else if(cmd>=700)choosePower(cmd);
  if(cmd==3&&ask(window,L"Delete every saved rule and its backup? This cannot be undone. Running processes and Windows settings will not change.")){
   zero(stage);seal(&stage);

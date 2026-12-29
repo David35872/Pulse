@@ -5,7 +5,7 @@ typedef struct {
 } NativeRow;
 _Static_assert(offsetof(NativeRow,working)==144&&offsetof(NativeRow,pid)==80,"snapshot layout");
 typedef struct {
- D threads,samples,handles;U sum;I gpu;D pid;U birth,ticks,ram;I base,cpu,cpu100,visible,handled,rule,attempts;W name[260];
+ D threads,samples,handles;U sum;I gpu;D pid;U birth,ticks,ram;I base,cpu,cpu100,visible,handled,rule,attempts;W name[260];struct Managed*owner;U hot,cool,coolSince;D checks,manual;I excluded,gaming,balanced;
 } Row;
 static H widgets,properties;
 static Row *rows,*scratch;
@@ -163,10 +163,17 @@ static void checkWarning(void){
  }
  exceeded=above;
 }
+#ifdef PULSE_ENGINE
+static void automate(U,I);
+static I automaticNeeded(void);
+#else
+#define automaticNeeded() 0
+#define automate(a,b) ((void)0)
+#endif
 static void refresh(void){
  static U previous;static I fault;
  I show=(IsWindowVisible(window)&&!IsIconic(window))||widgets||properties;
- if(!show&&!db.count&&!warningMB)return;
+ if(!show&&!db.count&&!warningMB&&!automaticNeeded())return;
  D n;
  if(!snapshot(&n)){if(!fault)record(L"Process snapshot failed. Retrying.",1);fault=1;return;}
  fault=0;U now=GetTickCount64(),elapsed=now-previous;previous=now;
@@ -175,6 +182,7 @@ static void refresh(void){
   Row*r=scratch+i,*old=byPid(rows,nr,r->pid);
   r->cpu=r->cpu100=-1;r->rule=-1;
   if(old&&sameInstance(old->pid,old->birth,r->pid,r->birth)){
+   r->owner=old->owner;r->checks=old->checks;r->hot=old->hot;r->cool=old->cool;r->coolSince=old->coolSince;r->manual=old->manual;
    r->samples=old->samples;r->sum=old->sum;r->handled=old->handled;r->rule=old->rule;r->attempts=old->attempts;
    if(elapsed&&ncpu&&r->ticks>=old->ticks){
     U pct=(r->ticks-old->ticks)/(elapsed*ncpu);
@@ -185,6 +193,7 @@ static void refresh(void){
   inspect(r);
  }
  Row*tmp=rows;rows=scratch;scratch=tmp;nr=n;
+ automate(now,0);
  checkWarning();
  D swap=capacity;capacity=oldCapacity;oldCapacity=swap;
  if(!show&&tab<2){count=0;if(view){free(view);view=0;viewCap=0;}}

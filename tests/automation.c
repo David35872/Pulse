@@ -1,0 +1,47 @@
+#include <assert.h>
+#include "../src/win.h"
+#include "../src/core.h"
+#include "../src/policy.h"
+#ifndef _MSC_VER
+W*wcsrchr(Str s,W c){W*p=0;while(*s){if(*s==c)p=(W*)s;s++;}return p;}
+I lstrcmpiW(Str a,Str b){
+ while(*a&&lowerAscii(*a)==lowerAscii(*b)){a++;b++;}
+ return lowerAscii(*a)-lowerAscii(*b);
+}
+#endif
+int main(void){
+ defaults(&draft);options=draft;
+ assert(!options.balance&&!options.optimize&&options.detect&&options.protect);
+ assert(pressureState(&options,85,1500,0)==1);
+ assert(pressureState(&options,84,1500,0)<0);
+ assert(pressureState(&options,80,1300,1)==0);
+ assert(pressureState(&options,60,1300,1)<0);
+ assert(!detectTitle(L"C:\\Tools\\javaw.exe"));
+ assert(!detectTitle(L"C:\\Games\\cs2.exe"));
+ assert(detectTitle(L"D:\\Steam\\CS\\game\\bin\\win64\\CS2.exe"));
+ assert(detectTitle(L"C:\\Users\\Me\\.minecraft\\runtime\\java\\bin\\javaw.exe"));
+ assert(detectTitle(L"C:\\Games\\FiveM.app\\data\\FiveM_b3095_GTAProcess.exe"));
+ assert(excludedBinary(L"C:\\Games\\EpicGamesLauncher.exe"));
+ assert(excludedBinary(L"D:\\Game\\EasyAntiCheat_EOS.exe"));
+ for(D i=0;i<COUNT(catalog);i++){
+  W s[512]={L'C',L':',0};D j=2;
+  for(Str z=catalog[i].folder;*z;z++)s[j++]=*z;
+  s[j++]=L'\\';
+  for(Str z=catalog[i].image;*z;z++)s[j++]=*z;
+  assert(knownImage(catalog[i].image)&&detectTitle(s)&&!excludedBinary(s));
+ }
+ Profile*p=options.entries;options.count=1;
+ memcpy(p->custom.path,L"D:\\Apps\\abc.exe",sizeof(L"D:\\Apps\\abc.exe"));
+ p->excluded=1;options.checksum=optionHash(&options);
+ assert(profile(&options,L"D:\\Apps\\abc.exe")==p&&!profile(&options,L"E:\\Apps\\abc.exe"));
+ assert(validOptions(&options,optionSize(&options)));
+ assert(!validOptions(&options,optionSize(&options)-1));
+ options.delay++;assert(!validOptions(&options,optionSize(&options)));
+ assert(gameMode(&options,p,L"Game")==BALANCED_GAME);
+ p->mode=NO_GAME;assert(!gameMode(&options,p,L"Game"));
+ p->mode=CUSTOM_GAME;p->custom.value[CPU]=1;options.checksum=optionHash(&options);
+ assert(!validOptions(&options,optionSize(&options)));
+ Rule r;preset(BALANCED_GAME,&r,0);assert(r.value[CPU]==3&&r.value[MEM]==1&&fields(&r)==2);
+ preset(PERF_GAME,&r,0);assert(r.value[CPU]==2&&r.value[GPU]==1&&r.value[BOOST]&&r.value[ECO]==2&&!r.value[AFF]&&!r.value[SETS]);
+ return 0;
+}

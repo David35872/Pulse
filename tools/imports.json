@@ -77,6 +77,7 @@
     "RegCloseKey"
   ],
   "user32": [
+    "GetForegroundWindow",
     "DrawIconEx",
     "DestroyIcon",
     "MessageBoxW",

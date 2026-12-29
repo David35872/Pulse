@@ -22,3 +22,7 @@ gcc -O2 -Wall -Wextra -Werror tests/history.c -o build/history
 
 gcc -O2 -fno-builtin -fshort-wchar -ffunction-sections -fdata-sections -Wl,--gc-sections tests/elevation.c -o build/elevation
 ./build/elevation
+
+gcc -O2 -Wall -Werror -fshort-wchar -fno-builtin -Wno-unused-function tests/automation.c -o build/automation
+./build/automation
+echo 'PASS - game catalog, profile validation, thresholds, exclusions, presets and corrupt options'

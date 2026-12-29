@@ -1,0 +1,105 @@
+name: Pulse 10 Windows verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [pulse-10-check]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the portable build and capture its windows
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((Get-FileHash Pulse.exe).Hash -ne (Get-Content SHA256SUMS.txt).Split(' ')[0]) { throw 'Checksum mismatch' }
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+          using System;
+          using System.Drawing;
+          using System.Drawing.Imaging;
+          using System.Runtime.InteropServices;
+          public static class Preview {
+            [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls,string title);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w,int cmd);
+            [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr w,int x,int y,int width,int height,bool paint);
+            [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr w,out Rectangle r);
+            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w,IntPtr dc,uint flags);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w,int m,IntPtr a,IntPtr b);
+            public static void Capture(IntPtr window,string path) {
+              Rectangle rect;
+              if(window==IntPtr.Zero || !GetClientRect(window,out rect) || rect.Width<200 || rect.Height<70) throw new Exception("Window unavailable");
+              using(var bmp=new Bitmap(rect.Width,rect.Height,PixelFormat.Format24bppRgb)){
+                using(var g=Graphics.FromImage(bmp)){
+                  var dc=g.GetHdc();
+                  try { if(!PrintWindow(window,dc,3)) throw new Exception("PrintWindow failed"); }
+                  finally { g.ReleaseHdc(dc); }
+                }
+                int bright=0;
+                for(int x=0;x<bmp.Width;x+=3) for(int y=0;y<bmp.Height;y+=3) if(bmp.GetPixel(x,y).G>135) bright++;
+                if(bright<50) throw new Exception("Empty window image");
+                bmp.Save(path,ImageFormat.Png);
+              }
+            }
+          }
+          '@
+          $out = (New-Item -ItemType Directory -Path captures).FullName
+          $p = Start-Process -FilePath "$pwd\Pulse.exe" -PassThru
+          try {
+            for ($i=0; $i -lt 30; $i++) {
+              Start-Sleep 1
+              $w = [Preview]::FindWindow('Pulse.ProcessManager.Main.1','Pulse')
+              if ($w -ne [IntPtr]::Zero) { break }
+              if ($p.HasExited) { throw "Pulse exited with code $($p.ExitCode)" }
+            }
+            if ($w -eq [IntPtr]::Zero) { throw 'Pulse did not start' }
+            [void][Preview]::ShowWindow($w,9)
+            [void][Preview]::MoveWindow($w,0,0,1400,850,$true)
+            Start-Sleep 4
+            [void][Preview]::PostMessage($w,0x203,[IntPtr]::Zero,[IntPtr](65*65536+100))
+            $p.Refresh()
+            $start = $p.TotalProcessorTime.TotalSeconds
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep 22
+            $p.Refresh()
+            $cpu = 100 * ($p.TotalProcessorTime.TotalSeconds - $start) / ($watch.Elapsed.TotalSeconds * [Environment]::ProcessorCount)
+            "Pulse desktop CPU {0:N3}% / working set {1:N2} MiB / private {2:N2} MiB / {3} CPUs" -f $cpu, ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB), [Environment]::ProcessorCount
+            [Preview]::Capture($w,"$out\overview.png")
+            $monitor = [Preview]::FindWindow('Pulse.Panel','Pulse   /   System Monitor')
+            if ($monitor -ne [IntPtr]::Zero) { [Preview]::Capture($monitor,"$out\monitor.png") }
+            [void][Preview]::PostMessage($w,0x200,[IntPtr]::Zero,[IntPtr](74*65536+1080))
+            Start-Sleep -Milliseconds 500
+            [Preview]::Capture($w,"$out\history.png")
+          } finally {
+            if (!$p.HasExited) { $p.Kill() }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pulse-captures
+          path: captures/*.png
+          retention-days: 3
+          if-no-files-found: error
+      - name: Test release and child process
+        if: always()
+        shell: powershell
+        run: |
+          Get-Content release/SHA256SUMS.txt | ForEach-Object {
+            $hash,$file = $_ -split '  '
+            $path = if ($file -eq 'Pulse.exe') { $file } else { "release/$file" }
+            if ((Get-FileHash $path).Hash -ne $hash) { throw "Bad checksum for $file" }
+          }
+          $check = Start-Process "$pwd\release\PulseCheck.exe" -ArgumentList '--ci' -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw "PulseCheck failed at step $($check.ExitCode)" }
+      - name: Rebuild with Visual Studio and run native tests
+        if: always()
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          call build.cmd || exit /b 1
+          dist\PulseCheck.exe --ci || exit /b 1

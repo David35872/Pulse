@@ -120,6 +120,7 @@ API I IsIconic(H);
 API I AllowSetForegroundWindow(D);
 API I SystemParametersInfoW(D,D,H,D);
 API I GetWindowPlacement(H,H);
+API H GetForegroundWindow(void);
 API I SetForegroundWindow(H);
 API H FindWindowW(Str,Str);
 API H SetFocus(H);

@@ -117,7 +117,7 @@ static void drawRow(Row*r,I ix,I y){
  cell(0,y,r->name,ink);cell(1,y,d->user,ink);
  fmt(t,L"%u",r->pid);cell(2,y,t,ink);
  if(r->rule>=0&&(D)r->rule<db.count){
-  Rule*rule=db.rule+r->rule;fmt(t,L"%u saved",fields(rule));cell(3,y,t,GREEN);
+  Rule*rule=db.rule+r->rule;fmt(t,L"%ls%u saved",r->excluded?L"X  ":L"",fields(rule));cell(3,y,t,GREEN);
  }
  cell(4,y,d->cpu?labels[CPU][d->cpu-1]:L"-",ink);
  cell(5,y,d->gpu?labels[GPU][d->gpu-1]:L"-",ink);
@@ -125,7 +125,8 @@ static void drawRow(Row*r,I ix,I y){
  meterText(t,r->cpu);cell(8,y,t,r->cpu>100?GREEN:ink);
  meterText(t,r->samples?(I)(r->sum/r->samples):-1);cell(9,y,t,ink);
  meterText(t,r->gpu);cell(10,y,t,r->gpu>100?ORANGE:ink);
- cell(11,y,d->eco==1?L"Efficiency":r->visible?L"Visible":L"",ink);
+ if(r->excluded&&r->rule<0)cell(3,y,L"X",GREEN);
+ cell(11,y,r->balanced?L"Balanced":r->gaming==2?L"Gaming *":r->gaming?L"Gaming":d->eco==1?L"Efficiency":r->visible?L"Visible":L"",ink);
  fmt(t,L"%u",r->threads);cell(12,y,t,ink);
  if(r->ram)fmt(t,L"%u K",(D)(r->ram/1024));else copy(t,L"-");
  cell(13,y,t,ink);
@@ -195,7 +196,7 @@ static void consoleView(void){
  if(logMax)box(width-14,logTrack,5,logThumb,3,0x959598);
  }
  box(0,height-25,width,25,0,STRIP);
- fmt(t,L"%u shown / %u processes    |    %u visible    |    %u threads    |    %u logical CPUs    |    %u MB RAM    |    %u rule%ls",count,nr,activeCount,threadCount,ncpu,(D)physicalMB,db.count,db.count==1?L"":L"s");
+ fmt(t,L"Pulse Balance: %ls  |  Gaming Mode: %ls  |  Games detected: %u  |  Processes balanced: %u  |  %u / %u processes  |  %u visible  |  %u threads  |  %u CPUs  |  %u MB",options.balance?L"Enabled":L"Disabled",gamingCount?L"Active":L"Inactive",detectedCount,balancedCount,count,nr,activeCount,threadCount,ncpu,(D)physicalMB);
  I credit=width>=980?166:0;
  label(8,height-25,width-155-credit,25,t,5,INK,0);
  if(credit)label(width-155-credit,height-25,credit,25,L"Developed by david_k_",5,0xa7a7ac,2);

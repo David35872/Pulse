@@ -17,6 +17,8 @@ set "flags=/MACHINE:X64 /STACK:8388608,131072 /DYNAMICBASE /HIGHENTROPYVA /NXCOM
 set "ps=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
 cl /nologo /std:c17 /utf-8 /MT /GS tests\policy.c /Fobuild\policy.obj /Febuild\policy.exe || exit /b 1
 build\policy.exe || exit /b 1
+cl %opts% tests\automation.c /Fobuild\automation.obj /Febuild\automation.exe kernel32.lib || exit /b 1
+build\automation.exe || exit /b 1
 rc /nologo /fo build\app.res assets\app.rc || exit /b 1
 cl %opts% src\main.c /Fobuild\main.obj /Fedist\Pulse.exe build\app.res %libs% /link /SUBSYSTEM:WINDOWS %flags% || exit /b 1
 if /i "%~1"=="signed" (

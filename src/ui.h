@@ -43,6 +43,8 @@ static void showHardware(void){
  memory.size=sizeof memory;
  W text[4096],line[320];
  fmt(text,L"%ls\n%u logical processors, %u processor groups\n%u CPU Set IDs detected",cpuName,ncpu,groups,nsets);
+ I hybrid=0;for(D j=1;j<nsets;j++)if(cores[j].eff!=cores[0].eff)hybrid=1;
+ if(hybrid)lstrcpynW(text+lstrlenW(text),L"\nHybrid topology (multiple CPU efficiency classes)",100);
  if(GlobalMemoryStatusEx(&memory)){
   fmt(line,L"\n%u MB physical memory (%u MB available)",(D)(memory.total/1048576),(D)(memory.available/1048576));
   lstrcpynW(text+lstrlenW(text),line,320);

@@ -2,13 +2,14 @@
 static void openProperties(const Target*),filterLog(D,U);
 static void positionMask(void),syncMask(void);
 static I chosenSet=-1;
+static I customGrid;
 static I busy,editing,always,editKind,page;
 static Target picked;
 static Rule work,copiedRule;
 static Mask selection;
 static D gridCount;
 static void repaint(void){InvalidateRect(window,0,0);}
-static void stopEdit(void){editing=0;ShowWindow(maskBox,0);ShowWindow(search,tab<2);SetFocus(window);repaint();}
+static void stopEdit(void){customGrid=0;editing=0;ShowWindow(maskBox,0);ShowWindow(search,tab<2);SetFocus(window);repaint();}
 static void perform(I kind,D value,I persistent){
  if(kind==CPU&&value==1&&!ask(window,persistent?
   L"Always use Real Time for this executable? This can make Windows unresponsive on every launch, even at sign-in. High is safer. Save this rule anyway?":
@@ -20,14 +21,16 @@ static void perform(I kind,D value,I persistent){
   if(!saveRule(&work))return;
   syncRules();
  }
- if(picked.pid&&value)applyRule(&picked,&work,kind,1);
+ if(picked.pid&&value&&!applyRule(&picked,&work,kind,1))takeManual(&picked,kind);
  repaint();
 }
+static void finishCustom(void);
 static void finishGrid(void){
  if(editKind==AFF){
   if(!total(&selection)){warn(window,L"Choose at least one logical processor.");return;}
   work.affinity=selection;work.affLayout=ncpu;
  }else{work.sets=selection;work.setLayout=layout;}
+ if(customGrid){work.value[editKind]=1;stopEdit();finishCustom();return;}
  stopEdit();perform(editKind,1,always);
 }
 static void openGrid(I kind,I persist){
@@ -48,6 +51,7 @@ static void openGrid(I kind,I persist){
  if(!loaded&&kind==AFF)for(D i=0;i<gridCount;i++)flip(&selection,i);
  editing=1;chosenSet=-1;ShowWindow(search,0);positionMask();syncMask();ShowWindow(maskBox,5);SetFocus(window);repaint();
 }
+#include "options_menu.h"
 static void ruleDetails(const Rule*r){
  W text[4096],line[256];copy(text,r->path);
  for(D k=0;k<NK;k++)if(r->value[k]){
@@ -119,6 +123,9 @@ static void context(D index,I only){
  if(only<0){
  divider(root);
  sub(root,powerMenu(),L"Power Profile");
+ Profile*pr=profile(&options,work.path);
+ item(root,639,L"Exclude from Pulse Balance",pr&&pr->excluded,0);
+ sub(root,gameItems(work.path),L"Game Optimization");
  divider(root);
  item(root,603,L"Copy Rules",0,!fields(&work));
  item(root,604,L"Paste Rules...",0,!fields(&copiedRule));
@@ -148,7 +155,8 @@ static void context(D index,I only){
   I code=action-100,k=code/30,persist=(code%30)/15,v=code%15;
   if((k==AFF||k==SETS)&&v)openGrid(k,persist);
   else perform(k,v,persist);
- }else if(action==600)MessageBoxW(window,work.path,L"Executable path",64);
+ }else if(action>=639&&action<=646)gameAction(work.path,action);
+ else if(action==600)MessageBoxW(window,work.path,L"Executable path",64);
  else if(action>=610&&action<=616){
   if(action==610){warningMB=0;record(L"Session memory warning disabled.",0);}
   else if(ask(window,L"Log when this process reaches the selected working set size? This replaces any previous warning for this session. No memory limit will be imposed.")){
