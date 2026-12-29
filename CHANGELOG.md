@@ -1,3 +1,13 @@
+## Pulse 10.0.2 for Windows x64
+
+[Download the complete ZIP](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse-10.0.2-x64.zip). Extract it and open **Pulse.exe**.
+
+- With automatic optimization and detection enabled, recognized games now use **Performance Gaming** on each launch. This requests High CPU and GPU priority, Normal memory priority, Efficiency Mode off and Thread Boost on.
+- Switch existing Balanced profiles to Performance in one step under **Options → Game Optimization**. Disabled games, custom profiles and manual rules are preserved.
+- Check the active profile in the Actions log. Unsupported changes are reported. Power plan switching and persistent GPU preferences still require separate approval.
+
+High priority may affect other applications. FPS depends on your workload and hardware. These executables are unsigned.
+
 ## Pulse 10.0.1 for Windows x64
 
 [Download the complete ZIP](https://github.com/David35872/Pulse/releases/download/v10.0.1/Pulse-10.0.1-x64.zip). Extract it and open **Pulse.exe** at the top level. The optional installer and PulseCheck are in **dist**.

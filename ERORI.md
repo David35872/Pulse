@@ -1,8 +1,8 @@
-# Pulse 10.0.1 — erori și soluții
+# Pulse 10.0.2 — erori și soluții
 
 ## Mesajul „Select a running game first [0x00000005] Access is denied”
 
-În 10.0.0, meniul accepta o selecție rămasă în memorie și afișa același îndemn pentru mai multe motive de refuz. În 10.0.1, Pulse verifică rândul din lista curentă, PID-ul, momentul pornirii și calea înainte de folosirea selecției.
+În 10.0.0, meniul accepta o selecție rămasă în memorie și afișa același îndemn pentru mai multe motive de refuz. Începând cu 10.0.1, Pulse verifică rândul din lista curentă, PID-ul, momentul pornirii și calea înainte de folosirea selecției.
 
 - Dacă jocul este închis sau rândul lipsește, folosește Options → Game Optimization → Add Custom Game from File. Selectează executabilul real, apoi Balanced Gaming, Performance Gaming sau Custom Profile.
 - Dacă apare Read-only, procesul nu poate fi verificat cu permisiunile curente. Dacă apare Selected program is excluded, verifică dacă ai selectat un launcher sau o componentă de sistem.

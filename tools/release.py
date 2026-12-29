@@ -35,7 +35,7 @@ for name in (root / "tools/package-files.txt").read_text("ascii").splitlines():
     if not path.is_file() or path.is_symlink() or path.parent.name not in ("src", "tests", "assets", "tools") or path.parent.parent != root:
         raise SystemExit(f"Unexpected package path {name}")
     files[name] = path.read_bytes()
-archive = output / "Pulse-10.0.1-x64.zip"
+archive = output / "Pulse-10.0.2-x64.zip"
 with zipfile.ZipFile(archive, "w") as z:
     for name, data in sorted(files.items()):
         z.writestr(zipfile.ZipInfo(name, (2026, 12, 29, 0, 0, 0)), data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)

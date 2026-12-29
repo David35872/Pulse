@@ -112,7 +112,7 @@ static void testEngine(void){
  priority=32;memory=3;
  reconcile(&r,&m,BALANCED_GAME,0,20,100000,0,0);
  assert(priority==32768&&memory==5);
- reconcile(&r,&m,PERF_GAME,0,20,101000,0,0);
+ reconcile(&r,&m,gameMode(&options,0,L"Detected game"),0,20,101000,0,0);
  assert(priority==128&&memory==5);
  reconcile(&r,&m,0,0,20,102000,0,1);
  assert(priority==32&&memory==3);

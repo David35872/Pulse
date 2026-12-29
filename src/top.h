@@ -63,7 +63,7 @@ static void topMenu(I which){
   item(root,704,L"Power settings...",0,0);item(root,17,L"Startup Apps...",0,0);
   divider(root);item(root,42,L"Windows Task Manager",0,0);
  }else if(which==5){
-  item(root,43,L"What's new in Pulse 10.0.1",0,0);item(root,44,L"How to update Pulse",0,0);
+  item(root,43,L"What's new in Pulse 10.0.2",0,0);item(root,44,L"How to update Pulse",0,0);
   item(root,8,L"Open installed location",0,0);
  }else{
   item(root,45,L"Using Pulse...",0,0);item(root,46,L"Permissions and error codes",0,0);
@@ -105,11 +105,11 @@ static void topMenu(I which){
   W path[512],sys[260];D n=GetSystemDirectoryW(sys,260);
   if(n&&n<260){fmt(path,L"%ls\\Taskmgr.exe",sys);if((L)ShellExecuteW(window,L"open",path,0,sys,1)<=32)warn(window,L"Could not start Task Manager.");}
  }
- else if(cmd==43)MessageBoxW(window,L"Pulse 10.0.1\n\nUse Options > Game Optimization > Add Custom Game from File to choose a game even when it is closed.",NAME,64);
+ else if(cmd==43)MessageBoxW(window,L"Pulse 10.0.2\n\nDetected games now use Performance Gaming automatically. To upgrade saved Balanced profiles, use Options > Game Optimization > Switch all Balanced profiles to Performance.",NAME,64);
  else if(cmd==44)MessageBoxW(window,L"Exit Pulse from the tray, extract the new package to a permanent folder and open Pulse.exe. For an installed copy, use dist\\PulseSetup.exe and choose Yes. Rules are retained.",NAME,64);
  else if(cmd==45)MessageBoxW(window,L"Select a process and right-click it, or use Options.\nCurrent changes this instance. Always saves a rule.\n\nCPU Sets: select CPUs, then OK. Clear restores automatic scheduling. Use + for a session preset.\n\nCtrl+F searches. Shift + mouse wheel scrolls columns. Close hides Pulse in the tray.",NAME,64);
  else if(cmd==46)MessageBoxW(window,L"0xC0000061: The required privilege is missing. Windows may deny I/O priority changes even when elevated.\n\n0x00000005: Access denied or blocked by a safety check. Critical and protected targets cannot be changed.",NAME,64);
- else if(cmd==47)MessageBoxW(window,L"Pulse  |  10.0.1  |  Windows x64\nDeveloped by david_k_\n\nFree and open source under the MIT License.\nNo paid upgrades or subscription prompts.",L"About Pulse",64);
+ else if(cmd==47)MessageBoxW(window,L"Pulse  |  10.0.2  |  Windows x64\nDeveloped by david_k_\n\nFree and open source under the MIT License.\nNo paid upgrades or subscription prompts.",L"About Pulse",64);
  else if(cmd>=700)choosePower(cmd);
  if(cmd==3&&ask(window,L"Delete every saved rule and its backup? This cannot be undone. Running processes and Windows settings will not change.")){
   zero(stage);seal(&stage);

@@ -34,7 +34,14 @@ static Profile*profile(Options*o,Str path){
 static D gameMode(const Options*o,const Profile*p,Str detected){
  D mode=p?p->mode:0;
  if(mode==NO_GAME)return 0;
- return mode?mode:(o->detect&&detected?BALANCED_GAME:0);
+ return mode?mode:(o->detect&&detected?PERF_GAME:0);
+}
+static D upgradeBalanced(Options*o,I apply){
+ D n=0;
+ for(D i=0;i<o->count;i++)if(o->entries[i].mode==BALANCED_GAME){
+  n++;if(apply)o->entries[i].mode=PERF_GAME;
+ }
+ return n;
 }
 static void preset(D mode,Rule*r,const Profile*p){
  zero(*r);

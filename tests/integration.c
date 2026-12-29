@@ -33,7 +33,13 @@ static I testGaming(Row*r,Target t,H child){
  m.applied.value[CPU]=5;m.original.value[CPU]=4;m.owned=m.balanced=1;
  if(!SetPriorityClass(child,16384))return 18;
  r->excluded=1;reconcile(r,&m,0,0,1,now,1,0);
- return GetPriorityClass(child)==32&&!m.balanced?0:19;
+ if(GetPriorityClass(child)!=32||m.balanced)return 19;
+ zero(m);m.id=t;r->excluded=0;options.balance=0;
+ Str title=L"Detected game";
+ reconcile(r,&m,gameMode(&options,0,title),0,0,now,0,0);
+ if(GetPriorityClass(child)!=128||m.mode!=PERF_GAME)return 27;
+ reconcile(r,&m,0,0,0,now,0,1);
+ return GetPriorityClass(child)==32?0:28;
 }
 static D diagnostic;
 static I storageTest(void){
@@ -131,7 +137,7 @@ static I runTest(void){
    L"Reject mismatched creation time",L"Restore Normal",L"Preserve Current setting",
    L"Respect Always",L"Apply Balanced Gaming",L"Restore game priority",L"Set external priority",L"Preserve external priority",L"Reset test child",
    L"Respect manual override",L"Protect foreground",L"Prepare excluded child",L"Restore excluded priority",
-   L"Create isolated storage",L"Write automation",L"Reload profile and exclusion",L"Check backup and second save",L"Clean up test folder",L"Verify a selected running game",L"Reject invalid game paths and stale targets"};
+   L"Create isolated storage",L"Write automation",L"Reload profile and exclusion",L"Check backup and second save",L"Clean up test folder",L"Verify a selected running game",L"Reject invalid game paths and stale targets",L"Automatic Performance Gaming CPU priority",L"Restore priority after Performance Gaming"};
   W error[96]={0};
   if(diagnostic)fmt(error,L"\nWindows error 0x%08X",diagnostic);
   fmt(message,L"FAIL - step %d: %ls%ls\n%ls\n\nPress Ctrl+C to copy this message.",code,step[code],error,events?status:L"");

@@ -1,26 +1,26 @@
 <img src="assets/pulse.svg" width="64" alt="Pulse logo">
 
-# Pulse 10.0.1
+# Pulse 10.0.2
 
 A free, open-source process manager for Windows 10 and 11 x64. Inspect CPU activity, adjust how Windows schedules your apps and set up automatic profiles for games. No subscriptions, upgrade prompts or telemetry.
 
-Developed by **`david_k_`** · Native C17 and Win32 · [MIT license](https://github.com/David35872/Pulse/blob/v10.0.1/LICENSE)
+Developed by **`david_k_`** · Native C17 and Win32 · [MIT license](https://github.com/David35872/Pulse/blob/v10.0.2/LICENSE)
 
-[**Download the complete ZIP**](https://github.com/David35872/Pulse/releases/download/v10.0.1/Pulse-10.0.1-x64.zip) · [Portable EXE](https://github.com/David35872/Pulse/releases/download/v10.0.1/Pulse.exe) · [Installer](https://github.com/David35872/Pulse/releases/download/v10.0.1/PulseSetup.exe) · [Release notes](https://github.com/David35872/Pulse/releases/tag/v10.0.1)
+[**Download the complete ZIP**](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse-10.0.2-x64.zip) · [Portable EXE](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse.exe) · [Installer](https://github.com/David35872/Pulse/releases/download/v10.0.2/PulseSetup.exe) · [Release notes](https://github.com/David35872/Pulse/releases/tag/v10.0.2)
 
-![Pulse main window with the graph, process table, action log and automation status](https://raw.githubusercontent.com/David35872/Pulse/v10.0.1/docs/screenshots/overview.png)
+![Pulse main window with the graph, process table, action log and automation status](https://raw.githubusercontent.com/David35872/Pulse/v10.0.2/docs/screenshots/overview.png)
 
 ## Start using Pulse
 
 1. Download the **complete ZIP** above and extract all files to a new folder. The GitHub Code menu provides a different source snapshot. Exit older copies from the tray. Open **Pulse.exe** in the top folder. The portable app needs no installation. For an installed copy, open **dist\\PulseSetup.exe** instead. It installs for your account and adds a Start menu shortcut. Run Setup again to remove it.
-2. These files are unsigned. Compare the output of `Get-FileHash .\Pulse.exe -Algorithm SHA256` with [the published checksum](https://github.com/David35872/Pulse/releases/download/v10.0.1/SHA256SUMS.txt). Only grant Windows UAC consent if you trust the source. Pulse requests elevation for an administrator with a filtered token. Declining keeps standard permissions. Standard users stay in their own account.
+2. These files are unsigned. Compare the output of `Get-FileHash .\Pulse.exe -Algorithm SHA256` with [the published checksum](https://github.com/David35872/Pulse/releases/download/v10.0.2/SHA256SUMS.txt). Only grant Windows UAC consent if you trust the source. Pulse requests elevation for an administrator with a filtered token. Declining keeps standard permissions. Standard users stay in their own account.
 3. **Main → Create desktop shortcut** links to the current copy. Keep that file in place. Sign-in startup defaults to on for new users. Change it in **Main → Start at sign-in**. Windows Startup Apps can disable it separately.
 4. Choose **Active Process** for apps with visible windows or **All Process** for the full list. Right-click a row to change priority, affinity, CPU Sets, thread boost and supported memory, GPU or I/O options. **Current** applies to this process instance. **Always** saves a rule for the same executable path. Check **Actions log** for results.
 5. Closing the main window hides Pulse in the system tray. Use **Exit** to stop monitoring and request restoration of temporary changes.
 
 Hover over a graph sample to see its highest-CPU visible process. Double-click the graph to open the compact monitor.
 
-![Pulse compact monitor on Windows](https://raw.githubusercontent.com/David35872/Pulse/v10.0.1/docs/screenshots/monitor.png)
+![Pulse compact monitor on Windows](https://raw.githubusercontent.com/David35872/Pulse/v10.0.2/docs/screenshots/monitor.png)
 
 Both images are direct window captures from the [Windows Server 2022 verification run](https://github.com/David35872/Pulse/actions/runs/52477939294). The measurements and process names belong to the temporary runner.
 
@@ -38,15 +38,15 @@ Both automation engines are disabled by default. To try gaming profiles, open **
 
 | Right-click → Game Optimization | Behavior |
 | --- | --- |
-| Automatic | Apply Balanced Gaming when the local catalog recognizes the game and detection is on. |
-| Balanced Gaming | Recommended starting point. Above Normal CPU priority and Normal memory priority. Leaves power, affinity and CPU Sets unchanged. |
+| Automatic | Apply Performance Gaming when the local catalog recognizes the game and detection is on. |
+| Balanced Gaming | Manual option. Above Normal CPU priority and Normal memory priority. Leaves power, affinity and CPU Sets unchanged. |
 | Performance Gaming | High CPU and GPU priority where supported, Normal memory priority, Efficiency Mode off and Thread Boost on. Leaves affinity and CPU Sets unchanged. |
 | Custom Profile | Edit individual settings for this exact path. Choose Unchanged to remove an override. |
 | Disable for This Game | Skip automatic gaming settings for this path. Use a separate explicit Balance exclusion if desired. |
 
 To add a game, open **Options → Game Optimization** and choose one of the following.
 
-- **Add Custom Game from File** opens the Windows file picker. Choose the actual local .exe, even with the game closed. Confirm its path and choose **Balanced Gaming** or another explicit profile. Picking a file never launches it.
+- **Add Custom Game from File** opens the Windows file picker. Choose the actual local .exe, even with the game closed. Confirm its path and choose **Performance Gaming** or another explicit profile. Picking a file never launches it.
 - **Add Selected Process** uses a verified row from the current process list. If the selection is stale, inaccessible or excluded, this command is unavailable. Pulse checks the process again when you click it.
 
 File selection saves a profile without changing process permissions. Protected targets may still reject changes. See [ERORI.md](ERORI.md) and [TESTARE.md](TESTARE.md) for troubleshooting and testing in Romanian.
@@ -74,9 +74,9 @@ For Minecraft Java, a generic javaw.exe outside the recognized Minecraft runtime
 
 Exit Pulse before replacing the executable. Version 10 retains the existing `%LOCALAPPDATA%\Pulse\rules.dat` format. Profiles, thresholds and exclusions use a separate `automation.dat` file with validation, temporary writes and a recovery copy. Rule export covers Always rules only. Back up the folder locally with Pulse closed if you want to migrate both. Up to 256 combined profile and exclusion paths can be saved.
 
-## What's new in 10.0.1
+## What's new in 10.0.2
 
-Add games from disk and prevent stale or restricted selections from causing misleading access errors. The complete ZIP now includes source, tools, diagnostics and the installer alongside portable Pulse. See the [changelog](https://github.com/David35872/Pulse/blob/v10.0.1/CHANGELOG.md) for details.
+Automatic detection now uses Performance Gaming. To switch existing explicit Balanced profiles in one step, open **Options → Game Optimization → Switch all Balanced profiles to Performance**. This command appears only if you have saved Balanced profiles. Custom profiles, disabled games and manual rules are preserved. See the [changelog](https://github.com/David35872/Pulse/blob/v10.0.2/CHANGELOG.md) for details.
 
 ## Build and test
 

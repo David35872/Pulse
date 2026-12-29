@@ -78,7 +78,7 @@ def check(file):
         assert resource(3,unpack_from("<H",group,a+12)[0])==ico[offset:offset+size]
     ET.fromstring(resource(24,1))
     assert b'asInvoker' in resource(24,1)
-    for t in (file.name,"10.0.1.0", "InternalName","FileDescription","ProductName"):
+    for t in (file.name,"10.0.2.0", "InternalName","FileDescription","ProductName"):
         assert t.encode("utf-16le") in resource(16,1)
     if file.name=="PulseSetup.exe":
         assert resource(10,101)==Path("dist/Pulse.exe").read_bytes()

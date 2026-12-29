@@ -18,7 +18,7 @@ static void finishCustom(void){
 static H gameItems(Str path){
  H m=menu();Profile*p=profile(&options,path);D mode=p?p->mode:0;
  I unsafe=excludedBinary(path)||hasText(path,L"\\Windows\\");
- item(m,640,L"Automatic",mode==0,0);
+ item(m,640,L"Automatic (Performance Gaming)",mode==0,0);
  item(m,641,L"Balanced Gaming",mode==1,unsafe);
  item(m,642,L"Performance Gaming",mode==2,unsafe);
  item(m,643,L"Custom Profile...",mode==3,unsafe);
@@ -108,6 +108,7 @@ static void addOptions(H root,Target*game){
  item(g,513,L"Add Custom Game from File...",0,0);
  D error;I statusCode=verifyGame(game,view,count,&error);
  item(g,511,selectionLabel(statusCode),0,statusCode!=GAME_READY);
+ if(upgradeBalanced(&options,0))item(g,514,L"Switch all Balanced profiles to Performance...",0,0);
  item(g,512,L"Reset Game Profiles...",0,0);
  sub(root,g,L"Game Optimization");divider(root);
 }
@@ -128,7 +129,7 @@ static void optionCommand(I cmd,Target*game){
    tmp->pressure=85;tmp->share=15;tmp->delay=5;tmp->cooldown=30;tmp->detect=tmp->protect=tmp->restore=tmp->notify=1;saveAutomation(1);
   }return;
  case 504:
-  if(!draft.optimize&&!ask(window,L"Apply approved profiles automatically, including to running games? Detected titles default to Balanced Gaming (Above Normal CPU, Normal memory). Manual rules win. No automatic affinity changes in presets."))return;
+  if(!draft.optimize&&!ask(window,L"Apply approved profiles automatically, including to running games? Detected games use Performance Gaming (High CPU and GPU, Normal memory, Efficiency Mode off, Thread Boost on). This can affect other apps. Saved profiles and manual rules take precedence."))return;
   draft.optimize=!draft.optimize;break;
  case 505:draft.detect=!draft.detect;break;
  case 506:draft.protect=!draft.protect;break;
@@ -141,6 +142,11 @@ static void optionCommand(I cmd,Target*game){
   draft.performancePower=!draft.performancePower;break;
  case 510:browseProfiles(0);return;
  case 511:case 513:addGame(game,cmd==513);return;
+ case 514:{
+  W prompt[380];fmt(prompt,L"Switch %u saved Balanced Gaming profiles to Performance Gaming?\n\nHigh CPU and GPU priority can affect other apps. Custom profiles, disabled games and manual rules are kept.",upgradeBalanced(&draft,0));
+  if(!ask(window,prompt))return;
+  upgradeBalanced(&draft,1);break;
+ }
  case 512:
   if(!ask(window,L"Delete all game profiles and disable automatic optimization? Always rules, explicit exclusions and Windows graphics preferences will be kept."))return;
   draft.optimize=draft.performancePower=0;

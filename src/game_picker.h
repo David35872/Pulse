@@ -67,6 +67,6 @@ static void addGame(Target*t,I fromDisk){
   }
  }
  if(fromDisk&&!chooseGame(t->path))return;
- W msg[1500];fmt(msg,L"Choose a profile for this exact executable?\n\n%ls\n\nBalanced Gaming is recommended. Pulse only applies profiles when automatic optimization is enabled and process checks pass.",t->path);
+ W msg[1500];fmt(msg,L"Choose a profile for this exact executable?\n\n%ls\n\nChoose Performance Gaming for high CPU and GPU priority. Pulse only applies profiles when automatic optimization is enabled and process checks pass.",t->path);
  if(ask(window,msg))gameAction(t->path,popup(gameItems(t->path)));
 }

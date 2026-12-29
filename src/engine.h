@@ -241,7 +241,8 @@ static void automate(U now,I quitting){
    gamingCount++;r->gaming=m->failedBits?2:1;
    if(before!=mode){
     Str name=title?title:leaf(m->id.path);
-    W msg[420];fmt(msg,L"Gaming Mode Active - %.275ls%ls",name,m->failedBits?L" (partial, see log)":L"");
+    Str label=mode==PERF_GAME?L"Performance Gaming":mode==CUSTOM_GAME?L"Custom Profile":L"Balanced Gaming";
+    W msg[420];fmt(msg,L"%ls - %.275ls%ls",label,name,m->failedBits?L" (partial, see log)":L"");
     autoEvent(&m->id,msg,0);if(options.notify)notifyGame(msg);
    }
    if((mode==PERF_GAME&&options.performancePower)||(mode==CUSTOM_GAME&&p&&p->power))power=1;

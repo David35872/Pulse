@@ -1,4 +1,4 @@
-name: Publish Pulse 10.0.1
+name: Publish Pulse 10.0.2
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ jobs:
             catch { if ($n -eq 5) { throw }; Start-Sleep 8; continue }
             Expand-Archive main.zip -DestinationPath download -Force
             $path = "$pwd\download\Pulse-main"
-            if ((Get-FileHash "$path\Pulse.exe").Hash -eq 'ce9122154b252df1a524ee4c9e69169c5cd70568890111a25fee5565ad396e79') { $ok = $true; break }
+            if ((Get-FileHash "$path\Pulse.exe").Hash -eq 'e39b68520e051808734bdbd14523eb95bf729fdbbdc95689ddcc64602c2a3517') { $ok = $true; break }
             Start-Sleep 8
           }
           if (!$ok) { throw 'Unexpected root executable in downloaded ZIP' }
@@ -73,15 +73,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          sed '/^## Pulse 10\.0\.0 /,$d' CHANGELOG.md > notes.md
-          gh release create v10.0.1 dist/Pulse.exe dist/PulseSetup.exe dist/PulseCheck.exe dist/Pulse-10.0.1-x64.zip dist/SHA256SUMS.txt --title 'Pulse 10.0.1' --notes-file notes.md --target "$GITHUB_SHA"
-          gh release download v10.0.1 -D downloaded
+          sed '/^## Pulse 10\.0\.1 /,$d' CHANGELOG.md > notes.md
+          gh release create v10.0.2 dist/Pulse.exe dist/PulseSetup.exe dist/PulseCheck.exe dist/Pulse-10.0.2-x64.zip dist/SHA256SUMS.txt --title 'Pulse 10.0.2' --notes-file notes.md --target "$GITHUB_SHA"
+          gh release download v10.0.2 -D downloaded
           cmp dist/SHA256SUMS.txt downloaded/SHA256SUMS.txt
           cd downloaded
           sha256sum --check SHA256SUMS.txt
-          unzip -t Pulse-10.0.1-x64.zip
-          unzip -p Pulse-10.0.1-x64.zip Pulse.exe | cmp - Pulse.exe
-          unzip -q Pulse-10.0.1-x64.zip -d package
+          unzip -t Pulse-10.0.2-x64.zip
+          unzip -p Pulse-10.0.2-x64.zip Pulse.exe | cmp - Pulse.exe
+          unzip -q Pulse-10.0.2-x64.zip -d package
           cmp package/dist/PulseSetup.exe PulseSetup.exe
           cmp package/dist/PulseCheck.exe PulseCheck.exe
           cmp package/dist/Pulse.exe Pulse.exe
