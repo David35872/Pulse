@@ -4,6 +4,7 @@ typedef struct Managed {
  struct Managed*next;
  Target id;
  Rule original,applied;
+ Str title;
  D mode,attempted,owned,skipped,failedBits;
  I balanced;
  U retry;
@@ -14,6 +15,7 @@ static const Guid performance={0x8c5e7fda,0xe8bf,0x4a96,{0x9a,0x85,0xa6,0xe2,0x3
 static Guid priorPlan;
 static I requestedPlan,ownPlan;
 static void notifyGame(Str);
+static void manualPlan(void){ownPlan=0;}
 static D foregroundPid(void){
  D id=0;H w=GetForegroundWindow();if(w)GetWindowThreadProcessId(w,&id);return id;
 }
@@ -31,12 +33,13 @@ static D activeScheme(Guid*id){
 static void sharedPlan(I need,I force){
  static U retryAt;
  if(need==requestedPlan&&!force&&(need||!ownPlan||GetTickCount64()<retryAt))return;
- if(!need&&ownPlan&&!force&&GetTickCount64()<retryAt)return;
+
  if(!need&&!ownPlan){requestedPlan=0;return;}
  Guid actual={0},to=performance;D rc=activeScheme(&actual);
  if(need){
   requestedPlan=1;
   if(!rc&&!memcmp(&actual,&performance,16))return;
+  ownPlan=0;
   if(!rc)priorPlan=actual;
  }else{
   if(!rc&&(memcmp(&actual,&performance,16)||(!options.restore&&!force))){
@@ -47,7 +50,12 @@ static void sharedPlan(I need,I force){
  }
  if(!rc){
   rc=PowerSetActiveScheme(0,&to);
-  if(!rc){ownPlan=need;rc=activeScheme(&actual);if(!rc&&memcmp(&actual,&to,16))rc=13;}
+  if(!rc){
+   if(need)ownPlan=1;
+   rc=activeScheme(&actual);
+   if(!rc&&memcmp(&actual,&to,16))rc=13;
+   if(!rc&&!need)ownPlan=0;
+  }
  }
  if(rc){
   W msg[192];fmt(msg,L"Power profile %ls failed verification [0x%08X]. Check Windows power settings.",need?L"activation":L"restore",rc);record(msg,1);
@@ -100,10 +108,10 @@ static I setTemp(Managed*m,H h,D k,const Rule*r,I balancing){
  D bit=1u<<k,rc=captureValue(h,k,&m->original);
  copyField(&m->applied,r,k);m->attempted|=bit;
  if(!rc&&equalField(k,r,&m->original))return 1;
- if(!rc&&k==CPU&&(m->original.value[k]==1||(balancing&&m->original.value[k]!=4))){
+ if(!rc&&k==CPU&&m->original.value[k]==1){
   m->skipped|=bit;return 0;
  }
- if(!rc&&balancing){D fg=foregroundPid();if(!fg||fg==m->id.pid)return 0;}
+ if(!rc&&balancing){if(m->original.value[k]!=4)return 0;D fg=foregroundPid();if(!fg||fg==m->id.pid)return 0;}
  if(!rc){
   rc=applySetting(h,k,r);
   if(!rc)m->owned|=bit;
@@ -130,7 +138,7 @@ static Managed*track(Row*r){
   if(rc&&r->checks==2){copy(m->id.path,r->name);autoEvent(&m->id,L"Automation skipped, identity unavailable",rc);}
   r->checks=rc?r->checks+1:3;free(m);return 0;
  }
- m->next=managed;managed=m;r->owner=m;return m;
+ m->title=detectTitle(m->id.path);m->next=managed;managed=m;r->owner=m;return m;
 }
 static I automaticNeeded(void){return options.balance||options.optimize||managed||ownPlan;}
 static void reconcile(Row*r,Managed*m,D mode,Profile*p,D fg,U now,I heavy,I quitting){
@@ -168,10 +176,10 @@ static void reconcile(Row*r,Managed*m,D mode,Profile*p,D fg,U now,I heavy,I quit
  for(D k=0;k<NK;k++){
   D b=1u<<k;
   if((m->owned&b)&&((manual&b)||!equalField(k,&desired,&m->applied))){
-   if(!restoreField(m,h,k)){m->retry=now+10000;continue;}
-   m->attempted&=~b;
+   if(!restoreField(m,h,k)){m->retry=now+10000;m->failedBits|=b;continue;}
+   m->attempted&=~b;m->failedBits&=~b;
   }
-  if(mode&&desired.value[k]&&!((manual|m->skipped|m->attempted)&b))setTemp(m,h,k,&desired,0);
+  if(mode&&desired.value[k]&&!((manual|m->skipped|m->attempted|m->owned)&b))setTemp(m,h,k,&desired,0);
  }
  if(reduce&&!r->coolSince&&!(m->skipped&1)){
   Rule limit={0};limit.value[CPU]=5;
@@ -188,10 +196,11 @@ static void automate(U now,I quitting){
  Managed**link=&managed;
  while(*link){
   Managed*m=*link;Row*r=byPid(rows,nr,m->id.pid);
+  if(r&&!r->birth){link=&m->next;continue;}
   if(!r||!sameInstance(r->pid,r->birth,m->id.pid,m->id.birth)){
    if(m->mode)autoEvent(&m->id,L"Game closed, per-process settings expired.",0);
    *link=m->next;free(m);
-  }else link=&m->next;
+  }else{r->owner=m;link=&m->next;}
  }
  for(D i=0;i<nr;i++)if(rows[i].pid&&rows[i].cpu100>0)load+=rows[i].cpu100;
  load/=100;
@@ -200,8 +209,8 @@ static void automate(U now,I quitting){
   r->excluded=r->gaming=r->balanced=0;
   if(!r->birth||r->pid<=4||r->pid==myPid)continue;
   I pressure=pressureState(&options,load,r->cpu100,m&&m->balanced);
-  if(stale||!options.balance||fg==r->pid||!fg||pressure<1||now<r->cool)r->hot=0;
-  else if(!r->hot)r->hot=now;
+  if(!options.balance||fg==r->pid||!fg||pressure<1||now<r->cool)r->hot=0;
+  else if(stale||!r->hot)r->hot=now;
   if(pressure>=0)r->coolSince=0;
   else if(m&&m->balanced&&!r->coolSince)r->coolSince=now;
   I heavy=r->hot&&now>=r->hot+1000*options.delay;
@@ -214,7 +223,7 @@ static void automate(U now,I quitting){
    }
   }
   if(!m)continue;
-  Profile*p=profile(&options,m->id.path);Str title=detectTitle(m->id.path);
+  Profile*p=profile(&options,m->id.path);Str title=m->title;
   D game=gameMode(&options,p,title);
   if(game)detectedCount++;
   r->excluded=(p&&p->excluded)||(options.protect&&game);
@@ -224,6 +233,11 @@ static void automate(U now,I quitting){
   reconcile(r,m,mode,p,fg,now,heavy,quitting||locked);
   if(m->balanced){balancedCount++;r->balanced=1;}
   if(mode&&m->mode==mode){
+   if(m->failedBits&&m->failedBits==m->attempted&&!m->owned){
+    r->gaming=3;
+    if(before!=mode)autoEvent(&m->id,L"Profile unavailable. No settings verified.",0);
+    continue;
+   }
    gamingCount++;r->gaming=m->failedBits?2:1;
    if(before!=mode){
     Str name=title?title:leaf(m->id.path);
@@ -239,5 +253,5 @@ static void takeManual(Target*t,I kind){
  Row*r=byPid(rows,nr,t->pid);
  if(!r||r->birth!=t->birth)return;
  D bit=1u<<kind;r->manual|=bit;
- if(r->owner){Managed*m=r->owner;m->owned&=~bit;m->skipped|=bit;if(kind==CPU)m->balanced=0;}
+ if(r->owner){Managed*m=r->owner;m->owned&=~bit;m->failedBits&=~bit;m->skipped|=bit;if(kind==CPU)m->balanced=0;}
 }

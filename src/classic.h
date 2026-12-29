@@ -126,7 +126,7 @@ static void drawRow(Row*r,I ix,I y){
  meterText(t,r->samples?(I)(r->sum/r->samples):-1);cell(9,y,t,ink);
  meterText(t,r->gpu);cell(10,y,t,r->gpu>100?ORANGE:ink);
  if(r->excluded&&r->rule<0)cell(3,y,L"X",GREEN);
- cell(11,y,r->balanced?L"Balanced":r->gaming==2?L"Gaming *":r->gaming?L"Gaming":d->eco==1?L"Efficiency":r->visible?L"Visible":L"",ink);
+ cell(11,y,r->balanced?L"Balanced":r->gaming==3?L"Unavailable":r->gaming==2?L"Gaming *":r->gaming?L"Gaming":d->eco==1?L"Efficiency":r->visible?L"Visible":L"",ink);
  fmt(t,L"%u",r->threads);cell(12,y,t,ink);
  if(r->ram)fmt(t,L"%u K",(D)(r->ram/1024));else copy(t,L"-");
  cell(13,y,t,ink);

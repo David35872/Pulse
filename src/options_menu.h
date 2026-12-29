@@ -24,7 +24,8 @@ static H gameItems(Str path){
  item(m,643,L"Custom Profile...",mode==3,unsafe);
  item(m,644,L"Disable for This Game",mode==4,0);
  divider(m);
- item(m,645,L"Approve High Performance GPU...",0,unsafe);
+ W prev[4096];I high=!gpuValue(path,prev,COUNT(prev))&&gpuChoice(prev)==3;
+ item(m,645,L"Approve High Performance GPU...",high,unsafe);
  item(m,646,L"Delete game profile...",0,!p);
  if(!options.optimize)item(m,0,L"Enable in Options to apply profiles",0,1);
  return m;

@@ -67,6 +67,7 @@ static H powerMenu(void){
  }else item(m,0,L"Direct overlay API unavailable",0,1);
  item(m,704,L"Open Windows power settings...",0,0);return m;
 }
+static void manualPlan(void);
 static void choosePower(I id){
  if(id==704){settingsLink(L"ms-settings:powersleep");return;}
  if(id>=1000&&(D)(id-1000)<planCount){
@@ -76,7 +77,7 @@ static void choosePower(I id){
   Guid *current=0;D rc=PowerSetActiveScheme(0,&p->id);
   if(!rc)rc=PowerGetActiveScheme(0,&current);
   if(rc||!current||memcmp(current,&p->id,16))failed(L"Active power plan not verified",rc?rc:13);
-  else record(L"System power plan changed and verified.",0);
+  else{manualPlan();record(L"System power plan changed and verified.",0);}
   if(current)LocalFree(current);
  }else if(id>=700&&id<703){
   if(!ask(window,L"Change the Windows power mode for the current power source system-wide? Windows can override this preference."))return;

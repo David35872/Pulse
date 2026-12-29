@@ -40,6 +40,12 @@ static I loadFile(Str file,Store*s){
  I ok=!high&&n<=sizeof(*s)&&ReadFile(f,s,n,&got,0)&&got==n&&validStore(s,n);
  CloseHandle(f);return ok;
 }
+static I atomicBackup(Str source,Str dest){
+ W tmp[620];fmt(tmp,L"%ls-%u-%llu.tmp",dest,myPid,GetTickCount64());
+ if(!CopyFileW(source,tmp,1))return 0;
+ if(MoveFileExW(tmp,dest,9))return 1;
+ D err=GetLastError();DeleteFileW(tmp);SetLastError(err);return 0;
+}
 static I initStorage(void){
  W local[260];
  if(SHGetFolderPathW(0,28,0,0,local))return 0;

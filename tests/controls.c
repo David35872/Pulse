@@ -70,7 +70,59 @@ W*lstrcpynW(W*d,Str s,I cap){I i=0;while(i+1<cap&&s[i]){d[i]=s[i];i++;}d[i]=0;re
 #define record logTest
 #define eventFor(s,e,p,b) logTest(s,e)
 #define _snwprintf printTest
+#define PULSE_ENGINE
 #include "../src/monitor.h"
+#include "../src/policy.h"
+#include "../src/engine.h"
+static void notifyGame(Str s){}
+static Guid activePlan;
+static D planWrites,fgTest=20;
+static U clockTest=200000;
+U GetTickCount64(void){return clockTest;}
+H GetForegroundWindow(void){return (H)1;}
+D GetWindowThreadProcessId(H h,D*out){*out=fgTest;return 1;}
+D PowerGetActiveScheme(H h,Guid**out){*out=&activePlan;return 0;}
+H LocalFree(H ptr){return 0;}
+D PowerSetActiveScheme(H h,const Guid*g){activePlan=*g;planWrites++;return 0;}
+static void testEngine(void){
+ zero(db);defaults(&options);options.balance=1;
+ Row samples[2]={0};rows=samples;nr=1;
+ rows[0].rule=-1;rows[0].pid=15;rows[0].birth=10;rows[0].cpu100=9000;
+ copy(rows[0].name,L"child.exe");priority=32;attempts=4;ignoreWrite=0;
+ automate(10000,0);automate(14000,0);assert(priority==32);
+ automate(15000,0);assert(priority==16384&&balancedCount==1);
+ automate(16000,0);assert(priority==16384);
+ rows[0].cpu100=50;automate(17000,0);assert(priority==16384);
+ automate(20000,0);assert(priority==32&&!balancedCount);
+ rows[0].cpu100=9000;automate(30000,0);assert(priority==32);
+ automate(50000,0);automate(55000,0);assert(priority==16384);
+ fgTest=15;automate(56000,0);assert(priority==32);
+ fgTest=20;automate(87000,0);automate(92000,0);assert(priority==16384);
+ options.balance=0;automate(93000,0);assert(priority==32);
+ options.optimize=options.performancePower=options.count=1;
+ Profile*p=options.entries;copy(p->custom.path,L"C:\\child.exe");p->mode=PERF_GAME;
+ nr=2;rows[1].pid=16;rows[1].birth=11;copy(rows[1].name,L"child.exe");
+ activePlan.a=100;automate(94000,0);assert(gamingCount==2&&planWrites==1&&ownPlan);
+ nr=1;automate(95000,0);assert(gamingCount==1&&planWrites==1&&ownPlan);
+ nr=0;automate(96000,0);assert(!managed&&!ownPlan&&activePlan.a==100&&planWrites==2);
+ sharedPlan(1,0);activePlan.a=200;sharedPlan(0,0);
+ assert(activePlan.a==200&&planWrites==3&&!ownPlan);
+ sharedPlan(1,0);manualPlan();sharedPlan(0,0);assert(planWrites==4&&!ownPlan);
+ Managed m={0};m.id.pid=99;m.id.birth=123;Row r={0};r.pid=99;r.birth=123;
+ priority=32;memory=3;
+ reconcile(&r,&m,BALANCED_GAME,0,20,100000,0,0);
+ assert(priority==32768&&memory==5);
+ reconcile(&r,&m,PERF_GAME,0,20,101000,0,0);
+ assert(priority==128&&memory==5);
+ reconcile(&r,&m,0,0,20,102000,0,1);
+ assert(priority==32&&memory==3);
+ zero(m);m.id.pid=99;m.id.birth=123;p->custom.value[CPU]=4;
+ reconcile(&r,&m,CUSTOM_GAME,p,20,110000,0,0);
+ p->custom.value[CPU]=3;reconcile(&r,&m,CUSTOM_GAME,p,20,111000,0,0);
+ assert(priority==32768);
+ priority=128;reconcile(&r,&m,0,0,20,112000,0,1);
+ assert(priority==128);
+}
 static void retryTest(void){
  Row r={0};r.pid=8;r.birth=42;copy(r.name,L"child.exe");
  db.count=1;copy(db.rule[0].path,L"C:\\child.exe");
@@ -122,5 +174,6 @@ int main(void){
  rule.setLayout=layout;
  assert(applySetting(h,SETS,&rule)==0&&idCount==2&&ids[0]==800&&ids[1]==865);
  zero(rule.sets);assert(applySetting(h,SETS,&rule)==0&&!idCount);
+ testEngine();
  return 0;
 }

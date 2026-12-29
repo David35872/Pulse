@@ -62,19 +62,25 @@ jobs:
             [void][Preview]::MoveWindow($w,0,0,1400,850,$true)
             Start-Sleep 4
             [void][Preview]::PostMessage($w,0x203,[IntPtr]::Zero,[IntPtr](65*65536+100))
-            $p.Refresh()
-            $start = $p.TotalProcessorTime.TotalSeconds
+            $start = (Get-Process -Id $p.Id).TotalProcessorTime.TotalSeconds
             $watch = [Diagnostics.Stopwatch]::StartNew()
             Start-Sleep 22
-            $p.Refresh()
-            $cpu = 100 * ($p.TotalProcessorTime.TotalSeconds - $start) / ($watch.Elapsed.TotalSeconds * [Environment]::ProcessorCount)
-            "Pulse desktop CPU {0:N3}% / working set {1:N2} MiB / private {2:N2} MiB / {3} CPUs" -f $cpu, ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB), [Environment]::ProcessorCount
+            $sample = Get-Process -Id $p.Id
+            $cpu = 100 * ($sample.TotalProcessorTime.TotalSeconds - $start) / ($watch.Elapsed.TotalSeconds * [Environment]::ProcessorCount)
+            "Pulse desktop CPU {0:N3}% / working set {1:N2} MiB / private {2:N2} MiB / {3} CPUs" -f $cpu, ($sample.WorkingSet64 / 1MB), ($sample.PrivateMemorySize64 / 1MB), [Environment]::ProcessorCount
             [Preview]::Capture($w,"$out\overview.png")
             $monitor = [Preview]::FindWindow('Pulse.Panel','Pulse   /   System Monitor')
             if ($monitor -ne [IntPtr]::Zero) { [Preview]::Capture($monitor,"$out\monitor.png") }
             [void][Preview]::PostMessage($w,0x200,[IntPtr]::Zero,[IntPtr](74*65536+1080))
             Start-Sleep -Milliseconds 500
             [Preview]::Capture($w,"$out\history.png")
+            if ($monitor -ne [IntPtr]::Zero) { [void][Preview]::PostMessage($monitor,0x10,[IntPtr]::Zero,[IntPtr]::Zero) }
+            [void][Preview]::PostMessage($w,0x10,[IntPtr]::Zero,[IntPtr]::Zero)
+            Start-Sleep 2
+            $a = Get-Process -Id $p.Id
+            Start-Sleep 10
+            $b = Get-Process -Id $p.Id
+            "Pulse hidden CPU {0:N3}% / working set {1:N2} MiB / handles {2} to {3}" -f (10 * ($b.TotalProcessorTime.TotalSeconds - $a.TotalProcessorTime.TotalSeconds) / [Environment]::ProcessorCount), ($b.WorkingSet64 / 1MB), $a.HandleCount, $b.HandleCount
           } finally {
             if (!$p.HasExited) { $p.Kill() }
           }

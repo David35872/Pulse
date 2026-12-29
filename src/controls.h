@@ -1,4 +1,5 @@
 #pragma once
+#include "catalog.h"
 static I (*getInfo)(H,D,H,D),(*setInfo)(H,D,H,D);
 static I (*getSets)(H,D*,D,D*),(*setSets)(H,D*,D),(*getLayout)(H,D,D*,H,D);
 static I (*ntSet)(H,D,H,D),(*ntGet)(H,D,H,D,D*),(*ntList)(D,H,D,D*);
@@ -71,9 +72,12 @@ static D acquire(Target*t,I write,H*out){
  if(!GetProcessTimes(h,&birth,&x,&y,&z)||birth!=t->birth){err=1168;goto reject;}
  if(!QueryFullProcessImageNameW(h,0,path,&n)||!n||n>=PATHLEN){err=GetLastError();if(!err)err=5;goto reject;}
  if(t->path[0]&&!samePath(t->path,path)){err=1168;goto reject;}
- if(blockedName(leaf(path))||!IsProcessCritical(h,&critical)||critical||
+ if((write&&excludedBinary(path))||blockedName(leaf(path))||!IsProcessCritical(h,&critical)||critical||
   !tokenInfo(h,1,user,sizeof user)||!*(H*)ownUser||!EqualSid(*(H*)ownUser,*(H*)user))goto reject;
- if(getInfo&&getInfo(h,7,&protection,4)&&protection!=0xfffffffeu)goto reject;
+ if(getInfo){
+  I queried=getInfo(h,7,&protection,4);
+  if((queried&&protection!=0xfffffffeu)||(!queried&&write))goto reject;
+ }else if(write)goto reject;
  copy(t->path,path);*out=h;return 0;
 reject:CloseHandle(h);return err;
 }

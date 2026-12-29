@@ -35,6 +35,29 @@ static I testGaming(Row*r,Target t,H child){
  return GetPriorityClass(child)==32&&!m.balanced?0:19;
 }
 static D diagnostic;
+static I storageTest(void){
+ W local[260];
+ if(SHGetFolderPathW(0,28,0,0,local))return 20;
+ fmt(folder,L"%ls\\PulseCheck-%u-%llu",local,myPid,GetTickCount64());
+ if(!CreateDirectoryW(folder,0))return 20;
+ fmt(pending,L"%ls\\test.new",folder);
+ loadOptions();draft=options;draft.balance=draft.count=1;
+ Profile*p=draft.entries;copy(p->custom.path,exe);p->excluded=1;p->mode=PERF_GAME;
+ I rc=21;
+ if(saveOptions(0)){
+  zero(options);zero(draft);loadOptions();
+  p=profile(&options,exe);rc=22;
+  if(options.balance&&p&&p->excluded&&p->mode==PERF_GAME){
+   draft=options;draft.balance=0;rc=23;
+   if(saveOptions(0)&&readOptions(optionsBak,&draft)==1&&draft.balance){
+    if(readOptions(optionsPath,&draft)==1&&!draft.balance)rc=0;
+   }
+  }
+ }
+ DeleteFileW(optionsPath);DeleteFileW(optionsBak);DeleteFileW(pending);
+ if(!RemoveDirectoryW(folder)&&!rc)return 24;
+ return rc;
+}
 static I testChild(void){
  hardware();
  D len=GetModuleFileNameW(0,exe,COUNT(exe));if(!len||len>=COUNT(exe)){diagnostic=GetLastError();return 1;}
@@ -83,18 +106,19 @@ static I runTest(void){
  I child=argv&&argc==2&&!lstrcmpW(argv[1],L"--test-child");
  I ci=argv&&argc==2&&!lstrcmpW(argv[1],L"--ci");if(argv)LocalFree(argv);
  if(child){Sleep(4000);return 0;}
- I code=testChild();if(ci)return code;W message[1024];
+ I code=testChild();if(!code)code=storageTest();if(ci)return code;W message[1024];
  if(code){
   static const Str step[]={L"",L"Read executable path",L"Create child process",L"Read child snapshot",
    L"Verify child identity and permissions",L"Validate rule",L"Apply and read Below Normal",
    L"Reject mismatched creation time",L"Restore Normal",L"Preserve Current setting",
    L"Respect Always",L"Apply Balanced Gaming",L"Restore game priority",L"Set external priority",L"Preserve external priority",L"Reset test child",
-   L"Respect manual override",L"Protect foreground",L"Prepare excluded child",L"Restore excluded priority"};
+   L"Respect manual override",L"Protect foreground",L"Prepare excluded child",L"Restore excluded priority",
+   L"Create isolated storage",L"Write automation",L"Reload profile and exclusion",L"Check backup and second save",L"Clean up test folder"};
   W error[96]={0};
   if(diagnostic)fmt(error,L"\nWindows error 0x%08X",diagnostic);
   fmt(message,L"FAIL - step %d: %ls%ls\n%ls\n\nPress Ctrl+C to copy this message.",code,step[code],error,events?status:L"");
  }
- else copy(message,L"PASS - child snapshot, identity, automatic priority, PID reuse guard, Current and Always, gaming, restoration, foreground and exclusion checks.");
+ else copy(message,L"PASS - child snapshot, identity, automatic priority, PID reuse guard, Current and Always, gaming, restoration, foreground, exclusions and settings backup.");
  MessageBoxW(0,message,L"Pulse Check",code?48:64);return code;
 }
 #ifdef _MSC_VER

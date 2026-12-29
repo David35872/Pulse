@@ -38,13 +38,16 @@ static I saveOptions(I reset){
  }
  if(!writeBytes(pending,&draft,optionSize(&draft)))return failed(L"Cannot save automation",last());
  if(hasOptions&&!reset){
-  W tmp[620];fmt(tmp,L"%ls-%u.tmp",optionsBak,myPid);
-  if(!CopyFileW(optionsPath,tmp,1)||!MoveFileExW(tmp,optionsBak,9)){
+  if(!atomicBackup(optionsPath,optionsBak)){
    D rc=last();DeleteFileW(pending);return failed(L"Cannot save backup",rc);
   }
  }
  if(!MoveFileExW(pending,optionsPath,9)){D rc=last();DeleteFileW(pending);return failed(L"Cannot replace automation",rc);}
- if((!hasOptions||reset)&&!CopyFileW(optionsPath,optionsBak,0))record(L"Could not initialize automation backup",1);
+ if(!hasOptions||reset){
+  if(!atomicBackup(optionsPath,optionsBak)){
+   D rc=last();W msg[160];fmt(msg,L"Could not initialize automation backup [0x%08X]",rc);record(msg,1);
+  }
+ }
  options=draft;hasOptions=1;configLocked=0;
  record(L"Automation settings saved.",0);return 1;
 }
