@@ -4,6 +4,7 @@
 #include "../src/controls.h"
 #define PULSE_ENGINE
 #include "../src/monitor.h"
+#include "../src/game_target.h"
 #include "../src/policy.h"
 #include "../src/engine.h"
 static void notifyGame(Str text){(void)text;}
@@ -71,6 +72,22 @@ static I testChild(void){
   Row*r=byPid(scratch,n,child.pid);
   if(r&&r->birth){
    Target t={child.pid,r->birth,{0}};
+   Row*one[]={r};
+   Target game=t;
+   W self[PATHLEN];copy(self,exe);
+   copy(exe,L"C:\\Pulse\\Pulse.exe");
+   I check=verifyGame(&game,one,1,&diagnostic);
+   copy(exe,self);
+   result=25;
+   if(check!=GAME_READY||!samePath(game.path,exe))goto finish;
+   result=26;
+   if(selectionListed(&game,one,0)||gamePathAllowed(exe)||gamePathAllowed(L"C:\\Games\\antiCheat.exe")||
+      gamePathAllowed(L"C:\\Windows\\notepad.exe")||gamePathAllowed(L"C:\\Games\\abc.exe.txt")||
+      gamePathAllowed(L"C:\\Games\\..\\hidden.exe")||!gamePathAllowed(L"D:\\My Games\\test.EXE"))goto finish;
+   game.birth++;
+   if(verifyGame(&game,one,1,&diagnostic)!=GAME_GONE)goto finish;
+   game=t;copy(game.path,L"D:\\Different\\Game.exe");
+   if(verifyGame(&game,one,1,&diagnostic)!=GAME_GONE)goto finish;
    result=4;
    diagnostic=acquire(&t,0,&h);
    if(!diagnostic){
@@ -94,6 +111,7 @@ static I testChild(void){
    }
   }
  }
+finish:
  if(h)CloseHandle(h);
  CloseHandle(child.thread);WaitForSingleObject(child.process,6000);CloseHandle(child.process);
  return result;
@@ -113,7 +131,7 @@ static I runTest(void){
    L"Reject mismatched creation time",L"Restore Normal",L"Preserve Current setting",
    L"Respect Always",L"Apply Balanced Gaming",L"Restore game priority",L"Set external priority",L"Preserve external priority",L"Reset test child",
    L"Respect manual override",L"Protect foreground",L"Prepare excluded child",L"Restore excluded priority",
-   L"Create isolated storage",L"Write automation",L"Reload profile and exclusion",L"Check backup and second save",L"Clean up test folder"};
+   L"Create isolated storage",L"Write automation",L"Reload profile and exclusion",L"Check backup and second save",L"Clean up test folder",L"Verify a selected running game",L"Reject invalid game paths and stale targets"};
   W error[96]={0};
   if(diagnostic)fmt(error,L"\nWindows error 0x%08X",diagnostic);
   fmt(message,L"FAIL - step %d: %ls%ls\n%ls\n\nPress Ctrl+C to copy this message.",code,step[code],error,events?status:L"");

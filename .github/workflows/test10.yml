@@ -109,3 +109,9 @@ jobs:
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           call build.cmd || exit /b 1
           dist\PulseCheck.exe --ci || exit /b 1
+      - name: Check native file selection and cancellation
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cl /nologo /std:c17 /utf-8 /O2 /MT /D_CRT_SECURE_NO_WARNINGS tests\picker.c /Febuild\picker.exe kernel32.lib user32.lib advapi32.lib shell32.lib gdi32.lib dwmapi.lib powrprof.lib ole32.lib /link /SUBSYSTEM:CONSOLE /STACK:8388608 || exit /b 1
+          build\picker.exe || exit /b 1

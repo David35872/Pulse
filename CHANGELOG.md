@@ -1,3 +1,14 @@
+## Pulse 10.0.1 for Windows x64
+
+[Download the complete ZIP](https://github.com/David35872/Pulse/releases/download/v10.0.1/Pulse-10.0.1-x64.zip). Extract it and open **Pulse.exe** at the top level. The optional installer and PulseCheck are in **dist**.
+
+- Use **Options → Game Optimization → Add Custom Game from File** to set up a profile even when the game is closed.
+- **Add Selected Process** now checks the current list, process identity and eligibility. A missing or restricted target no longer prompts you to select a running game with an unrelated access error.
+- PulseCheck tests stale selections, executable paths and identity changes.
+- The ZIP includes source, build tools, assets and Romanian testing and troubleshooting guides.
+
+Existing rules and profiles are preserved. Windows can still deny changes to protected processes. These builds are unsigned. Check SHA256SUMS.txt before use.
+
 ## Pulse 10.0.0 for Windows x64
 
 - **Pulse Balance** can temporarily lower a busy background process from Normal to Below Normal and restore its previous priority. Configure thresholds and cooldown in Options.

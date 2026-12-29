@@ -83,8 +83,9 @@ static void browseProfiles(I exclusions){
  fmt(msg,L"%ls\n\n%ls",path,exclusions?L"Remove this explicit exclusion? Automatic game protection may still apply.":L"Manage the profile for this exact path?");
  if(ask(window,msg))gameAction(path,exclusions?639:popup(gameItems(path)));
 }
+#include "game_picker.h"
 static const D settings[][4]={{65,75,85,95},{5,10,15,25},{3,5,10,20},{15,30,60,120}};
-static void addOptions(H root,I live){
+static void addOptions(H root,Target*game){
  item(root,501,L"Enable Pulse Balance",options.balance,0);
  H setup=menu();static const Str names[]={L"System CPU threshold",L"Process CPU threshold",L"Sustained load",L"Cooldown"};
  D current[]={options.pressure,options.share,options.delay,options.cooldown};
@@ -104,11 +105,13 @@ static void addOptions(H root,I live){
  item(g,509,L"Allow Performance Gaming power plan",options.performancePower,0);
  divider(g);
  item(g,510,L"Manage Game Profiles...",0,0);
- item(g,511,L"Add Custom Game (selected process)...",0,!live);
+ item(g,513,L"Add Custom Game from File...",0,0);
+ D error;I statusCode=verifyGame(game,view,count,&error);
+ item(g,511,selectionLabel(statusCode),0,statusCode!=GAME_READY);
  item(g,512,L"Reset Game Profiles...",0,0);
  sub(root,g,L"Game Optimization");divider(root);
 }
-static void optionCommand(I cmd,D selectedId,U birth){
+static void optionCommand(I cmd,Target*game){
  draft=options;
  if(cmd>=520&&cmd<536){
   D*list[]={&draft.pressure,&draft.share,&draft.delay,&draft.cooldown};
@@ -137,13 +140,7 @@ static void optionCommand(I cmd,D selectedId,U birth){
   if(!draft.performancePower&&!ask(window,L"Allow Performance Gaming to activate High Performance for the entire computer? It may increase heat and battery use."))return;
   draft.performancePower=!draft.performancePower;break;
  case 510:browseProfiles(0);return;
- case 511:{
-  Target t={selectedId,birth,{0}};H h;D rc=acquire(&t,0,&h);
-  if(rc){failed(L"Select a running game first",rc);return;}CloseHandle(h);
-  W msg[1400];fmt(msg,L"Add this exact executable as a game?\n\n%ls\n\nChoose Balanced Gaming to use the recommended profile.",t.path);
-  if(ask(window,msg))gameAction(t.path,popup(gameItems(t.path)));
-  return;
- }
+ case 511:case 513:addGame(game,cmd==513);return;
  case 512:
   if(!ask(window,L"Delete all game profiles and disable automatic optimization? Always rules, explicit exclusions and Windows graphics preferences will be kept."))return;
   draft.optimize=draft.performancePower=0;
