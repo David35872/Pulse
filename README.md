@@ -6,11 +6,17 @@ A free, open-source process manager for Windows 10 and 11 x64. Inspect CPU activ
 
 Developed by **`david_k_`** · Native C17 and Win32 · [MIT license](https://github.com/David35872/Pulse/blob/v10.0.2/LICENSE)
 
-[**Download the complete ZIP**](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse-10.0.2-x64.zip) · [Portable EXE](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse.exe) · [Installer](https://github.com/David35872/Pulse/releases/download/v10.0.2/PulseSetup.exe) · [Release notes](https://github.com/David35872/Pulse/releases/tag/v10.0.2)
+[**Download the complete ZIP**](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse-10.0.2-x64.zip) · [Portable EXE](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse.exe) · [Windows setup wizard](https://github.com/David35872/Pulse/releases/download/v10.0.2/PulseSetup-Wizard.exe) · [Release notes](https://github.com/David35872/Pulse/releases/tag/v10.0.2)
 
 ![Pulse main window with the graph, process table, action log and automation status](https://raw.githubusercontent.com/David35872/Pulse/v10.0.2/docs/screenshots/overview.png)
 
-## Start using Pulse
+## Install with the Windows wizard
+
+Download [PulseSetup-Wizard.exe](https://github.com/David35872/Pulse/releases/download/v10.0.2/PulseSetup-Wizard.exe) and [its checksum](https://github.com/David35872/Pulse/releases/download/v10.0.2/PulseSetup-Wizard.sha256). This installer is unsigned. Verify it with `Get-FileHash .\PulseSetup-Wizard.exe -Algorithm SHA256`. Exit Pulse from the tray, open the installer, choose your folder and shortcuts, then select **Install** and **Finish**. The wizard installs for your account. Use Windows Settings → Apps to uninstall it. Your saved rules are kept.
+
+The wizard is a separate download for 10.0.2. The original ZIP still contains the older installer. Use only one installer. To build the wizard from this branch, install Inno Setup 6.6 or newer and run `powershell -NoProfile -File installer\build.ps1` from the repository root.
+
+## Portable and original ZIP options
 
 1. Download the **complete ZIP** above and extract all files to a new folder. The GitHub Code menu provides a different source snapshot. Exit older copies from the tray. Open **Pulse.exe** in the top folder. The portable app needs no installation. For an installed copy, open **dist\\PulseSetup.exe** instead. It installs for your account and adds a Start menu shortcut. Run Setup again to remove it.
 2. These files are unsigned. Compare the output of `Get-FileHash .\Pulse.exe -Algorithm SHA256` with [the published checksum](https://github.com/David35872/Pulse/releases/download/v10.0.2/SHA256SUMS.txt). Only grant Windows UAC consent if you trust the source. Pulse requests elevation for an administrator with a filtered token. Declining keeps standard permissions. Standard users stay in their own account.
