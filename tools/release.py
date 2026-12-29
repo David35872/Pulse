@@ -38,7 +38,7 @@ for name in (root / "tools/package-files.txt").read_text("ascii").splitlines():
 archive = output / "Pulse-10.0.1-x64.zip"
 with zipfile.ZipFile(archive, "w") as z:
     for name, data in sorted(files.items()):
-        z.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        z.writestr(zipfile.ZipInfo(name, (2026, 12, 29, 0, 0, 0)), data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 with zipfile.ZipFile(archive) as z:
     assert {name.split("/")[0] for name in z.namelist()} == {
         "assets","src","dist","tests","tools","build.cmd","Pulse.exe","README.md","TESTARE.md","ERORI.md"}
