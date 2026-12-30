@@ -35,6 +35,7 @@ typedef struct {D size;I width,height;S planes,bpp;D compression,image;I xp,yp;D
 #define copy(buf,s) lstrcpynW((buf),(s),(I)COUNT(buf))
 #define zero(obj) memset(&(obj),0,sizeof(obj))
 #define API extern
+API H CreateEventW(H,I,I,Str);
 API I CreateProcessW(Str,W*,H,H,I,D,H,Str,H,H);
 API I GetExitCodeProcess(H,D*);
 API D WaitForSingleObject(H,D);
@@ -60,6 +61,7 @@ API I MoveFileExW(Str,Str,D);
 API I CopyFileW(Str,Str,I);
 API I RemoveDirectoryW(Str);
 API D GetFileAttributesW(Str);
+API D GetDriveTypeW(Str);
 API H CreateMutexW(H,I,Str);
 API D GetCurrentProcessId(void);
 API H GetCurrentProcess(void);

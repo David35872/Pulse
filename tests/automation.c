@@ -10,6 +10,18 @@ I lstrcmpiW(Str a,Str b){
 }
 #endif
 int main(void){
+ assert(storeFolder(L"C:\\Program Files (x86)\\Steam\\steamapps\\common\\Odd Game\\Run.exe"));
+ assert(storeFolder(L"D:\\SteamLibrary\\SteamApps\\Common\\Future\\Bin\\Game.exe"));
+ assert(storeFolder(L"C:\\Users\\Me\\Epic Games\\One\\X.exe"));
+ assert(storeFolder(L"F:\\EpicGames\\Alien\\bin\\Alien.exe"));
+ assert(!storeFolder(L"C:\\Games\\NotEpic Games\\One\\X.exe"));
+ assert(!storeFolder(L"C:\\Epic Games\\Setup.exe"));
+ assert(!storeFolder(L"D:\\steamapps\\common2\\One\\Game.exe"));
+ assert(!storeCandidate(L"D:\\steamapps\\common\\One\\Helper.exe"));
+ assert(!storeCandidate(L"D:\\Epic Games\\One\\CrashReporter.exe"));
+ assert(!storeCandidate(L"D:\\Epic Games\\One\\EasyAntiCheat.exe"));
+ assert(!storeCandidate(L"D:\\Epic Games\\One\\..\\x.exe"));
+ assert(storeCandidate(L"D:\\Epic Games\\One\\Game-Win64-Shipping.exe"));
  defaults(&draft);options=draft;
  assert(!options.balance&&!options.optimize&&options.detect&&options.protect);
  assert(pressureState(&options,85,1500,0)==1);

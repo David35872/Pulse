@@ -1,25 +1,33 @@
 <img src="assets/pulse.svg" width="64" alt="Pulse logo">
 
-# Pulse 10.0.2
+# Pulse 10.1.0
+
+[Windows setup wizard](https://github.com/David35872/Pulse/releases/download/v10.1.0/PulseSetup-Wizard.exe) · [Portable EXE](https://github.com/David35872/Pulse/releases/download/v10.1.0/Pulse.exe) · [Complete ZIP](https://github.com/David35872/Pulse/releases/download/v10.1.0/Pulse-10.1.0-x64.zip) · [Checksums](https://github.com/David35872/Pulse/releases/download/v10.1.0/SHA256SUMS.txt)
+
+Exit the previous version from the tray before upgrading. These files are unsigned. The new update checker is available from version 10.1.0 onward.
 
 A free, open-source process manager for Windows 10 and 11 x64. Inspect CPU activity, adjust how Windows schedules your apps and set up automatic profiles for games. No subscriptions, upgrade prompts or telemetry.
 
 Developed by **`david_k_`** · Native C17 and Win32 · [MIT license](https://github.com/David35872/Pulse/blob/v10.0.2/LICENSE)
 
-[**Download the complete ZIP**](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse-10.0.2-x64.zip) · [Portable EXE](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse.exe) · [Windows setup wizard](https://github.com/David35872/Pulse/releases/download/v10.0.2/PulseSetup-Wizard.exe) · [Release notes](https://github.com/David35872/Pulse/releases/tag/v10.0.2)
+[Published releases](https://github.com/David35872/Pulse/releases) · Screenshots from 10.0.2
 
 ![Pulse main window with the graph, process table, action log and automation status](https://raw.githubusercontent.com/David35872/Pulse/v10.0.2/docs/screenshots/overview.png)
 
-## Install with the Windows wizard
+## Updating Pulse
 
-Download [PulseSetup-Wizard.exe](https://github.com/David35872/Pulse/releases/download/v10.0.2/PulseSetup-Wizard.exe) and [its checksum](https://github.com/David35872/Pulse/releases/download/v10.0.2/PulseSetup-Wizard.sha256). This installer is unsigned. Verify it with `Get-FileHash .\PulseSetup-Wizard.exe -Algorithm SHA256`. Exit Pulse from the tray, open the installer, choose your folder and shortcuts, then select **Install** and **Finish**. The wizard installs for your account. Use Windows Settings → Apps to uninstall it. Your saved rules are kept.
+Choose **Updates → Check for updates...** to contact GitHub for the latest stable David35872/Pulse release. Pulse sends no game list. Windows PowerShell 5.1, network access and a writable local folder supporting file replacement are required. If a newer version is available, confirm the download to replace the running executable and restart. A Pulse-<id>.bak file next to the executable retains the previous version. To revert, exit Pulse and rename the backup to Pulse.exe after moving the newer file aside. This does not update the installer registration or source files.
 
-The wizard is a separate download for 10.0.2. The original ZIP still contains the older installer. Use only one installer. To build the wizard from this branch, install Inno Setup 6.6 or newer and run `powershell -NoProfile -File installer\build.ps1` from the repository root.
+Maintainers should publish a stable vMAJOR.MINOR.PATCH tag with a standalone x64 Pulse.exe asset and matching four-part file version ending in .0. Pulse checks size, version, product name and the GitHub asset digest. Signed installs require a valid signature with the same publisher subject. An unsigned build trusts the GitHub release account. A digest alone cannot authenticate its author.
+
+## Recognizing new games
+
+In **Options → Game Optimization**, enable **Enable Automatic Game Optimization**, **Automatically Detect Games** and **Include Steam and Epic Games libraries**. The last option is opt-in for existing profiles. Unknown executables need a visible titled application window at least once. Pulse checks the running path under steamapps/common, Epic Games or EpicGames with a game subfolder on any local drive. It also checks parent folders for .egstore on fixed drives. It does not recursively index your disk. Utilities in game folders can match and some games may be skipped. Use **Disable for This Game** or **Add Custom Game from File** for exceptions. Check Actions log to see which changes Windows allowed.
 
 ## Portable and original ZIP options
 
-1. Download the **complete ZIP** above and extract all files to a new folder. The GitHub Code menu provides a different source snapshot. Exit older copies from the tray. Open **Pulse.exe** in the top folder. The portable app needs no installation. For an installed copy, open **dist\\PulseSetup.exe** instead. It installs for your account and adds a Start menu shortcut. Run Setup again to remove it.
-2. These files are unsigned. Compare the output of `Get-FileHash .\Pulse.exe -Algorithm SHA256` with [the published checksum](https://github.com/David35872/Pulse/releases/download/v10.0.2/SHA256SUMS.txt). Only grant Windows UAC consent if you trust the source. Pulse requests elevation for an administrator with a filtered token. Declining keeps standard permissions. Standard users stay in their own account.
+1. Use the **complete ZIP** for this version and extract all files to a new folder. The GitHub Code menu provides a different source snapshot. Exit older copies from the tray. Open **Pulse.exe** in the top folder. The portable app needs no installation. For an installed copy, open **dist\\PulseSetup.exe** instead. It installs for your account and adds a Start menu shortcut. Run Setup again to remove it.
+2. These files are unsigned. Compare the output of `Get-FileHash .\Pulse.exe -Algorithm SHA256` with the matching entry in dist/SHA256SUMS.txt. Only grant Windows UAC consent if you trust the source. Pulse requests elevation for an administrator with a filtered token. Declining keeps standard permissions. Standard users stay in their own account.
 3. **Main → Create desktop shortcut** links to the current copy. Keep that file in place. Sign-in startup defaults to on for new users. Change it in **Main → Start at sign-in**. Windows Startup Apps can disable it separately.
 4. Choose **Active Process** for apps with visible windows or **All Process** for the full list. Right-click a row to change priority, affinity, CPU Sets, thread boost and supported memory, GPU or I/O options. **Current** applies to this process instance. **Always** saves a rule for the same executable path. Check **Actions log** for results.
 5. Closing the main window hides Pulse in the system tray. Use **Exit** to stop monitoring and request restoration of temporary changes.

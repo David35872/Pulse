@@ -3,8 +3,8 @@ AppId=Pulse.ProcessManager.david_k_
 AppName=Pulse
 AppPublisher=david_k_
 AppPublisherURL=https://github.com/David35872/Pulse
-AppVersion=10.0.2
-VersionInfoVersion=10.0.2.0
+AppVersion=10.1.0
+VersionInfoVersion=10.1.0.0
 VersionInfoDescription=Pulse Setup
 VersionInfoProductName=Pulse
 DefaultDirName={localappdata}\Programs\Pulse
@@ -34,7 +34,7 @@ UsePreviousTasks=no
 
 [Messages]
 WelcomeLabel1=Welcome to Pulse Setup
-WelcomeLabel2=Install Pulse 10.0.2 for your Windows account.%n%nMonitor system activity and manage performance profiles for your games. Your saved rules are kept when you update.%n%nBefore continuing, choose Exit from the Pulse system tray menu.
+WelcomeLabel2=Install Pulse 10.1.0 for your Windows account.%n%nMonitor system activity and manage performance profiles for your games. Your saved rules are kept when you update.%n%nBefore continuing, choose Exit from the Pulse system tray menu.
 FinishedHeadingLabel=Pulse is ready
 FinishedLabel=Pulse is installed. You can open it from the Start menu or launch it now.%n%nUse Options > Game Optimization to enable automatic game profiles.
 

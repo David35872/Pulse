@@ -53,9 +53,12 @@ static I currentIds(H h,D*list,D count,D*n){
  return 1;
 }
 static I attempts,calls;
+static Str mockPath=L"C:\\child.exe";
+D GetDriveTypeW(Str root){return 3;}
+D GetFileAttributesW(Str p){return samePath(p,L"D:\\Games\\Frog\\.egstore")?16:0xffffffffu;}
 static D openChild(Target*t,I writing,H*out){
  if(++attempts<3)return 5;
- copy(t->path,L"C:\\child.exe");*out=(H)1;return 0;
+ copy(t->path,mockPath);*out=(H)1;return 0;
 }
 static D handleRule(Target*t,const Rule*r,I only,I manual){calls++;return 0;}
 static I warnings;
@@ -105,6 +108,18 @@ static void testEngine(void){
  activePlan.a=100;automate(94000,0);assert(gamingCount==2&&planWrites==1&&ownPlan);
  nr=1;automate(95000,0);assert(gamingCount==1&&planWrites==1&&ownPlan);
  nr=0;automate(96000,0);assert(!managed&&!ownPlan&&activePlan.a==100&&planWrites==2);
+ defaults(&options);options.optimize=1;
+ assert(epicMarker(L"D:\\Games\\Frog\\bin\\x.exe"));
+ assert(!epicMarker(L"D:\\Games\\Frogs\\x.exe"));
+ mockPath=L"E:\\SteamLibrary\\SteamApps\\Common\\Future\\Bin\\Next.exe";
+ zero(samples);nr=1;samples[0].pid=28;samples[0].birth=104;copy(samples[0].name,L"Next.exe");
+ automate(97000,0);assert(!gamingCount);
+ samples[0].visible=1;automate(98000,0);assert(gamingCount==1);
+ samples[0].visible=0;automate(99000,0);assert(gamingCount==1);
+ options.detect=1;automate(100000,0);assert(!gamingCount);
+ options.detect=3;options.count=1;copy(options.entries[0].custom.path,mockPath);
+ options.entries[0].mode=NO_GAME;automate(101000,0);assert(!gamingCount);
+ nr=0;automate(102000,0);mockPath=L"C:\\child.exe";
  sharedPlan(1,0);activePlan.a=200;sharedPlan(0,0);
  assert(activePlan.a==200&&planWrites==3&&!ownPlan);
  sharedPlan(1,0);manualPlan();sharedPlan(0,0);assert(planWrites==4&&!ownPlan);

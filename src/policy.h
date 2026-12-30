@@ -10,13 +10,13 @@ typedef struct {
 static Options options,draft;
 static void defaults(Options*o){
  zero(*o);o->magic=0x104c5350;o->pressure=85;o->share=15;o->delay=5;o->cooldown=30;
- o->detect=o->protect=o->restore=o->notify=1;
+ o->detect=3;o->protect=o->restore=o->notify=1;
 }
 static D optionSize(const Options*o){return (D)(offsetof(Options,entries)+sizeof(Profile)*o->count);}
 static D optionHash(const Options*o){return hashBytes(&o->balance,optionSize(o)-offsetof(Options,balance));}
 static I validOptions(const Options*o,D bytes){
  if(bytes<offsetof(Options,entries)||o->magic!=0x104c5350||o->count>COUNT(o->entries)||bytes!=optionSize(o)||optionHash(o)!=o->checksum)return 0;
- if((o->balance|o->optimize|o->detect|o->protect|o->restore|o->notify|o->performancePower)>1||
+ if(o->detect>3||(o->balance|o->optimize|o->protect|o->restore|o->notify|o->performancePower)>1||
     o->pressure<50||o->pressure>100||o->share<1||o->share>100||!o->delay||o->delay>60||o->cooldown<5||o->cooldown>600)return 0;
  for(D i=0;i<o->count;i++){
   const Profile*p=o->entries+i;const Rule*r=&p->custom;
@@ -34,7 +34,7 @@ static Profile*profile(Options*o,Str path){
 static D gameMode(const Options*o,const Profile*p,Str detected){
  D mode=p?p->mode:0;
  if(mode==NO_GAME)return 0;
- return mode?mode:(o->detect&&detected?PERF_GAME:0);
+ return mode?mode:((o->detect&1)&&detected?PERF_GAME:0);
 }
 static D upgradeBalanced(Options*o,I apply){
  D n=0;

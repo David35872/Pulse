@@ -1,4 +1,4 @@
-name: Publish Pulse 10.0.2
+name: Publish Pulse 10.1.0
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ jobs:
             catch { if ($n -eq 5) { throw }; Start-Sleep 8; continue }
             Expand-Archive main.zip -DestinationPath download -Force
             $path = "$pwd\download\Pulse-main"
-            if ((Get-FileHash "$path\Pulse.exe").Hash -eq 'e39b68520e051808734bdbd14523eb95bf729fdbbdc95689ddcc64602c2a3517') { $ok = $true; break }
+            if ((Get-FileHash "$path\Pulse.exe").Hash -eq '1a27dc1d60410549216b87657298336ebbbef909c09d458add54441bc5641270') { $ok = $true; break }
             Start-Sleep 8
           }
           if (!$ok) { throw 'Unexpected root executable in downloaded ZIP' }
@@ -31,6 +31,11 @@ jobs:
             $target = if ($file -eq 'Pulse.exe') { $file } else { "release/$file" }
             if ((Get-FileHash $target).Hash -ne $hash) { throw "Checksum mismatch for $file" }
           }
+          $scriptText = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes("$path\Pulse.exe"))
+          $start = $scriptText.IndexOf("$"+"ErrorActionPreference='Stop'",[StringComparison]::Ordinal)
+          if ($start -lt 0) { throw 'Missing update script' }
+          $end = $scriptText.IndexOf([char]0,$start)
+          [void][scriptblock]::Create($scriptText.Substring($start,$end-$start))
           $check = Start-Process "$pwd\release\PulseCheck.exe" -ArgumentList '--ci' -Wait -PassThru
           if ($check.ExitCode -ne 0) { throw "PulseCheck step $($check.ExitCode)" }
           $app = Start-Process "$pwd\Pulse.exe" -PassThru
@@ -49,8 +54,32 @@ jobs:
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
+  setup:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build dark wizard
+        shell: powershell
+        run: |
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc) -or (Get-Item $iscc).VersionInfo.FileMinorPart -lt 6) {
+            choco upgrade innosetup -y --no-progress
+            if ($LASTEXITCODE) {throw 'Inno Setup installation failed'}
+          }
+          ./installer/build.ps1
+      - name: Verify install and removal with default settings and with opt-out
+        shell: powershell
+        run: ./installer/test.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wizard
+          path: dist/PulseSetup-Wizard.exe
+          if-no-files-found: error
   publish:
-    needs: verify
+    needs: [verify, setup]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -59,6 +88,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: wizard
+          path: dist
       - name: Verify binaries and build release ZIP
         run: |
           set -eu
@@ -73,15 +106,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          sed '/^## Pulse 10\.0\.1 /,$d' CHANGELOG.md > notes.md
-          gh release create v10.0.2 dist/Pulse.exe dist/PulseSetup.exe dist/PulseCheck.exe dist/Pulse-10.0.2-x64.zip dist/SHA256SUMS.txt --title 'Pulse 10.0.2' --notes-file notes.md --target "$GITHUB_SHA"
-          gh release download v10.0.2 -D downloaded
+          sed '/^## Pulse 10\.0\.2 /,$d' CHANGELOG.md > notes.md
+          (cd dist && sha256sum PulseSetup-Wizard.exe > PulseSetup-Wizard.sha256)
+          gh release create v10.1.0 dist/PulseSetup-Wizard.exe dist/PulseSetup-Wizard.sha256 dist/Pulse.exe dist/PulseSetup.exe dist/PulseCheck.exe dist/Pulse-10.1.0-x64.zip dist/SHA256SUMS.txt --title 'Pulse 10.1.0' --notes-file notes.md --target "$GITHUB_SHA"
+          gh release download v10.1.0 -D downloaded
           cmp dist/SHA256SUMS.txt downloaded/SHA256SUMS.txt
           cd downloaded
           sha256sum --check SHA256SUMS.txt
-          unzip -t Pulse-10.0.2-x64.zip
-          unzip -p Pulse-10.0.2-x64.zip Pulse.exe | cmp - Pulse.exe
-          unzip -q Pulse-10.0.2-x64.zip -d package
+          sha256sum --check PulseSetup-Wizard.sha256
+          unzip -t Pulse-10.1.0-x64.zip
+          unzip -p Pulse-10.1.0-x64.zip Pulse.exe | cmp - Pulse.exe
+          unzip -q Pulse-10.1.0-x64.zip -d package
           cmp package/dist/PulseSetup.exe PulseSetup.exe
           cmp package/dist/PulseCheck.exe PulseCheck.exe
           cmp package/dist/Pulse.exe Pulse.exe

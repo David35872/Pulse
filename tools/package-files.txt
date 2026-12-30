@@ -34,6 +34,7 @@ src/state.h
 src/system.h
 src/top.h
 src/ui.h
+src/updater.h
 src/win.h
 tests/automation.c
 tests/controls.c
@@ -46,6 +47,7 @@ tests/logpane.c
 tests/picker.c
 tests/policy.c
 tests/startup.c
+tests/updater.c
 tools/Capture-Pulse.ps1
 tools/cross.py
 tools/imports.json

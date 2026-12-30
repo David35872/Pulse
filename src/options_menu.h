@@ -98,7 +98,8 @@ static void addOptions(H root,Target*game){
  item(root,503,L"Restore Default Settings...",0,0);
  H g=menu();
  item(g,504,L"Enable Automatic Game Optimization",options.optimize,0);
- item(g,505,L"Automatically Detect Games",options.detect,0);
+ item(g,505,L"Automatically Detect Games",options.detect&1,0);
+ item(g,515,L"Include Steam and Epic Games libraries",options.detect&2,!(options.detect&1));
  item(g,506,L"Exclude Games from Pulse Balance",options.protect,0);
  item(g,507,L"Restore Settings When Game Exits",options.restore,0);
  item(g,508,L"Show Optimization Notifications",options.notify,0);
@@ -126,12 +127,15 @@ static void optionCommand(I cmd,Target*game){
   if(ask(window,L"Reset Balance thresholds and disable both engines? Saved game profiles, exclusions and Always rules are kept unless automation storage is damaged.")){
    Options*tmp=&draft;D n=configLocked?0:tmp->count;
    memset(tmp,0,offsetof(Options,entries));tmp->magic=0x104c5350;tmp->count=n;
-   tmp->pressure=85;tmp->share=15;tmp->delay=5;tmp->cooldown=30;tmp->detect=tmp->protect=tmp->restore=tmp->notify=1;saveAutomation(1);
+   tmp->pressure=85;tmp->share=15;tmp->delay=5;tmp->cooldown=30;tmp->detect=3;tmp->protect=tmp->restore=tmp->notify=1;saveAutomation(1);
   }return;
  case 504:
-  if(!draft.optimize&&!ask(window,L"Apply approved profiles automatically, including to running games? Detected games use Performance Gaming (High CPU and GPU, Normal memory, Efficiency Mode off, Thread Boost on). This can affect other apps. Saved profiles and manual rules take precedence."))return;
+  if(!draft.optimize&&!ask(window,L"Apply approved profiles automatically, including to running games? Detected games use Performance Gaming (High CPU and GPU, Normal memory, Efficiency Mode off, Thread Boost on). Library detection can include non-game apps in game folders. Saved profiles and manual rules take precedence."))return;
   draft.optimize=!draft.optimize;break;
- case 505:draft.detect=!draft.detect;break;
+ case 505:draft.detect^=1;break;
+ case 515:
+  if(!(draft.detect&2)&&!ask(window,L"Recognize visible apps in Steam and Epic game folders? Non-game apps in these folders may also match. Use Disable for This Game to exclude individual programs."))return;
+  draft.detect^=2;break;
  case 506:draft.protect=!draft.protect;break;
  case 507:
   if(draft.restore&&!ask(window,L"Keep an approved system-wide power plan active after the last game closes? Per-process changes expire automatically."))return;

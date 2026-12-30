@@ -26,3 +26,7 @@ gcc -O2 -fno-builtin -fshort-wchar -ffunction-sections -fdata-sections -Wl,--gc-
 gcc -O2 -Wall -Werror -fshort-wchar -fno-builtin -Wno-unused-function tests/automation.c -o build/automation
 ./build/automation
 echo 'PASS - game catalog, profile validation, thresholds, exclusions, presets and corrupt options'
+
+gcc -O2 -fno-builtin -fshort-wchar -ffunction-sections -fdata-sections -Wl,--gc-sections tests/updater.c -o build/updater
+./build/updater
+echo 'PASS - updater launch, duplicate check, cancel, failure, no upgrade, busy UI and ready signal (mock Windows API)'

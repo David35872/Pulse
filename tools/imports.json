@@ -1,6 +1,8 @@
 {
   "kernel32": [
+    "CreateEventW",
     "CreateProcessW",
+    "GetDriveTypeW",
     "GetExitCodeProcess",
     "WaitForSingleObject",
     "Sleep",

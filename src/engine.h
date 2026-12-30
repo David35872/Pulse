@@ -6,7 +6,7 @@ typedef struct Managed {
  Rule original,applied;
  Str title;
  D mode,attempted,owned,skipped,failedBits;
- I balanced;
+ I balanced,storeChecked,storeGame;
  U retry;
 } Managed;
 static Managed*managed;
@@ -140,6 +140,7 @@ static Managed*track(Row*r){
  }
  m->title=detectTitle(m->id.path);m->next=managed;managed=m;r->owner=m;return m;
 }
+static I scanGameWindows(void){return options.detect==3&&(options.optimize||options.balance);}
 static I automaticNeeded(void){return options.balance||options.optimize||managed||ownPlan;}
 static void reconcile(Row*r,Managed*m,D mode,Profile*p,D fg,U now,I heavy,I quitting){
  I idx=lookup(&db,m->id.path);
@@ -215,15 +216,21 @@ static void automate(U now,I quitting){
   else if(m&&m->balanced&&!r->coolSince)r->coolSince=now;
   I heavy=r->hot&&now>=r->hot+1000*options.delay;
   if(!m&&!quitting&&!locked&&r->checks!=3){
-   if(heavy&&r->checks==4)r->checks=0;
+   I candidate=scanGameWindows()&&r->visible;
+   if((heavy||candidate)&&r->checks==4)r->checks=0;
    if(r->checks<3){
-    if(heavy||((options.optimize||options.balance)&&options.detect&&knownImage(r->name))||
+    if(heavy||candidate||((options.optimize||options.balance)&&(options.detect&1)&&knownImage(r->name))||
        (options.count&&configuredImage(r->name)))m=track(r);
     else r->checks=4;
    }
   }
   if(!m)continue;
   Profile*p=profile(&options,m->id.path);Str title=m->title;
+  if(!title&&scanGameWindows()&&r->visible&&!m->storeChecked){
+   m->storeChecked=1;
+   m->storeGame=storeCandidate(m->id.path)&&(storeFolder(m->id.path)||epicMarker(m->id.path));
+  }
+  if(!title&&options.detect==3&&m->storeGame)title=leaf(m->id.path);
   D game=gameMode(&options,p,title);
   if(game)detectedCount++;
   r->excluded=(p&&p->excluded)||(options.protect&&game);

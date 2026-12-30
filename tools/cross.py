@@ -17,10 +17,10 @@ def version(filename):
         for child in kids:
             raw=align(raw)+child
         return P("<HHH",len(raw),len(v)//(2 if text else 1),int(text))+raw[6:]
-    fixed=P("<13I",0xfeef04bd,65536,10<<16,2<<16,10<<16,2<<16,63,0,0x40004,1,0,0,0)
+    fixed=P("<13I",0xfeef04bd,65536,(10<<16)|1,0,(10<<16)|1,0,63,0,0x40004,1,0,0,0)
     table=block("040904B0",kids=[block(k,utf(v)) for k,v in [
         ("InternalName",filename),("FileDescription",{"Pulse":"Pulse Process Manager","PulseSetup":"Pulse Setup","PulseCheck":"Pulse Diagnostics"}[filename]),("ProductName","Pulse"),
-        ("FileVersion","10.0.2.0"),("ProductVersion","10.0.2.0"),("OriginalFilename",filename+".exe")]])
+        ("FileVersion","10.1.0.0"),("ProductVersion","10.1.0.0"),("OriginalFilename",filename+".exe")]])
     tr=block("Translation",P("<HH",1033,1200),text=False)
     return block("VS_VERSION_INFO",fixed,[block("StringFileInfo",kids=[table]),block("VarFileInfo",kids=[tr])],False)
 

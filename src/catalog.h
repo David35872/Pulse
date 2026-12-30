@@ -81,3 +81,42 @@ static I excludedBinary(Str path){
  for(D i=0;i<COUNT(deny);i++)if(hasText(n,deny[i]))return 1;
  return hasText(path,L"\\EasyAntiCheat")||hasText(path,L"\\BattlEye\\")||hasText(path,L"\\Riot Vanguard\\");
 }
+
+/* Only classify new, visible candidates. Match whole directory components. */
+static I storeCandidate(Str path){
+ if(!executablePath(path)||path[0]==L'\\'||excludedBinary(path))return 0;
+ Str name=leaf(path),dot=wcsrchr(name,L'.');
+ if(!dot||dot==name||lstrcmpiW(dot,L".exe"))return 0;
+ static const Str deny[]={L"helper",L"crash",L"reporter",L"bootstrap",L"redist",L"updater",
+  L"setup",L"install",L"unins",L"editor",L"overlay",L"service",L"server",L"steamcmd",
+  L"cef",L"browser",L"webview",L"benchmarktool",L"prereq",L"settings",L"modmanager",
+  L"wallpaper",L"obs64",L"blender",L"utility",L"patcher",L"diagnostic",L"configurator"};
+ for(D i=0;i<COUNT(deny);i++)if(hasText(name,deny[i]))return 0;
+ static const Str folders[]={L"\\_CommonRedist\\",L"\\Steamworks Shared\\",L"\\Engine\\Extras\\",
+  L"\\EasyAntiCheat",L"\\Epic Games\\Launcher\\",L"\\Epic Online Services\\",L"\\.egstore\\",
+  L"\\Support\\",L"\\Redist\\",L"\\Tools\\",L"\\Windows\\",L"\\Epic Games\\UE_"};
+ for(D i=0;i<COUNT(folders);i++)if(hasText(path,folders[i]))return 0;
+ return 1;
+}
+static I storeFolder(Str path){
+ static const Str roots[]={L"\\steamapps\\common\\",L"\\Epic Games\\",L"\\EpicGames\\"};
+ for(Str p=path;*p;p++)if(*p==L'\\'){
+  for(D i=0;i<COUNT(roots);i++)if(startsFold(p,roots[i])){
+   Str folder=p;for(Str q=roots[i];*q;q++)folder++;
+   if(*folder&&*folder!=L'\\'&&folder<leaf(path))return 1;
+  }
+ }
+ return 0;
+}
+static I epicMarker(Str path){
+ W dir[PATHLEN+16];copy(dir,path);
+ W root[4]={path[0],L':',L'\\',0};
+ if(GetDriveTypeW(root)!=3)return 0;
+ for(W*end=wcsrchr(dir,L'\\');end&&end>dir+2;end=wcsrchr(dir,L'\\')){
+  memcpy(end,L"\\.egstore",sizeof(L"\\.egstore"));
+  D a=GetFileAttributesW(dir);
+  if(a!=0xffffffffu&&(a&16)&&!(a&0x400))return 1;
+  *end=0;
+ }
+ return 0;
+}

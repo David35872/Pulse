@@ -1,4 +1,9 @@
-# Pulse 10.0.2 — erori și soluții
+# Pulse 10.1.0 — erori și soluții
+
+Dacă verificarea eșuează, verifică accesul la GitHub și disponibilitatea Windows PowerShell 5.1. O versiune egală sau mai veche nu se instalează. Un ZIP singur nu este suficient pentru actualizare. Pentru o înlocuire eșuată verifică directorul aplicației și copia .bak.
+
+Pentru jocuri fără profil verifică cele trei opțiuni din README, fereastra vizibilă, excluderile și Actions log. Poți alege manual executabilul din Add Custom Game from File.
+
 
 ## Mesajul „Select a running game first [0x00000005] Access is denied”
 

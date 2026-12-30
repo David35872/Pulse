@@ -1,3 +1,11 @@
+## Pulse 10.1.0 for Windows x64
+
+[Windows setup wizard](https://github.com/David35872/Pulse/releases/download/v10.1.0/PulseSetup-Wizard.exe) · [Portable EXE](https://github.com/David35872/Pulse/releases/download/v10.1.0/Pulse.exe) · [Complete ZIP](https://github.com/David35872/Pulse/releases/download/v10.1.0/Pulse-10.1.0-x64.zip) · [Checksums](https://github.com/David35872/Pulse/releases/download/v10.1.0/SHA256SUMS.txt)
+
+Exit the previous version from the tray before upgrading. These files are unsigned. The new update checker is available from version 10.1.0 onward.
+
+Added user-confirmed GitHub release updates and optional Steam and Epic library detection for visible games, including when Pulse is in the tray. Existing saved preferences and exclusions are preserved.
+
 ## Pulse 10.0.2 for Windows x64
 
 [Download the complete ZIP](https://github.com/David35872/Pulse/releases/download/v10.0.2/Pulse-10.0.2-x64.zip). Extract it and open **Pulse.exe**.

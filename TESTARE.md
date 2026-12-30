@@ -1,4 +1,9 @@
-# Testare Pulse 10.0.2
+# Testare Pulse 10.1.0
+
+Pe Windows, într-un director de test, verifică Updates → Check for updates... fără rețea, apoi cu rețea. Versiunea curentă trebuie să rămână deschisă la eroare sau anulare. Cu o versiune stabilă mai nouă publicată, confirmă, verifică repornirea, Help → About, copia .bak și păstrarea regulilor. Testele locale simulează doar comunicarea cu procesul de actualizare.
+
+Testează un joc din Steam aflat pe alt disc și unul din Epic cu Pulse în tray. Compară Actions log cu profilul ales. Repetă după ce dezactivezi detectarea bibliotecilor, folosind un joc din afara catalogului.
+
 
 1. Extrage tot ZIP-ul într-un folder nou. Închide versiunea anterioară din System Tray cu Exit. Deschide Pulse.exe din folderul principal. Pentru instalare folosește dist\PulseSetup.exe.
 2. Deschide Options → Game Optimization fără să selectezi nimic. Add Custom Game from File trebuie să fie disponibil. Apasă Cancel. Nu trebuie să apară o eroare și nu trebuie salvat niciun profil.

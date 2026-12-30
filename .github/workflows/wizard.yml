@@ -1,7 +1,7 @@
 name: Pulse installation wizard
 on:
   push:
-    branches: [pulse-wizard, main]
+    branches: [pulse-wizard]
     paths: ['installer/**', '.github/workflows/wizard.yml']
 permissions:
   contents: read
@@ -30,24 +30,3 @@ jobs:
           name: wizard
           path: dist/PulseSetup-Wizard.exe
           if-no-files-found: error
-  release:
-    if: github.ref == 'refs/heads/main'
-    needs: setup
-    permissions:
-      contents: write
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: wizard
-      - name: Add wizard to Pulse 10.0.2
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -eu
-          sha256sum PulseSetup-Wizard.exe > PulseSetup-Wizard.sha256
-          gh release upload v10.0.2 PulseSetup-Wizard.exe PulseSetup-Wizard.sha256
-          gh release download v10.0.2 --pattern 'PulseSetup-Wizard.*' --dir verify
-          cd verify
-          sha256sum -c PulseSetup-Wizard.sha256

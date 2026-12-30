@@ -53,6 +53,7 @@ static void installTray(void){
 #include "panels.h"
 static U lastTimer;
 #include "shortcut.h"
+#include "updater.h"
 #include "top.h"
 #include "elevation.h"
 static I barAt(I x,I y){if(y>=0&&y<23)for(I j=0;j<7;j++)if(x>=menuX[j]&&x<menuX[j+1])return j;return -1;}
@@ -124,6 +125,7 @@ static L procedure(H w,D m,U a,L b){
    GetWindowTextW(search,filter,COUNT(filter));scroll=0;rebuild();repaint();
   }return 0;
  case 0x113:{
+  if(updateTick())return 0;
   U now=GetTickCount64();
   uiResponse=lastTimer?responsiveness(now-lastTimer,intervals[speed]):-1;
   lastTimer=now;

@@ -166,8 +166,10 @@ static void checkWarning(void){
 #ifdef PULSE_ENGINE
 static void automate(U,I);
 static I automaticNeeded(void);
+static I scanGameWindows(void);
 #else
 #define automaticNeeded() 0
+#define scanGameWindows() 0
 #define automate(a,b) ((void)0)
 #endif
 static void refresh(void){
@@ -193,9 +195,10 @@ static void refresh(void){
   inspect(r);
  }
  Row*tmp=rows;rows=scratch;scratch=tmp;nr=n;
+ if(show||scanGameWindows()){activeCount=0;EnumWindows(visibleWindow,0);}
  automate(now,0);
  checkWarning();
  D swap=capacity;capacity=oldCapacity;oldCapacity=swap;
  if(!show&&tab<2){count=0;if(view){free(view);view=0;viewCap=0;}}
- if(show){if(widgets)InvalidateRect(widgets,0,0);if(properties)InvalidateRect(properties,0,0);activeCount=0;EnumWindows(visibleWindow,0);sampleMetrics();rebuild();InvalidateRect(window,0,0);}
+ if(show){if(widgets)InvalidateRect(widgets,0,0);if(properties)InvalidateRect(properties,0,0);sampleMetrics();rebuild();InvalidateRect(window,0,0);}
 }
