@@ -6,7 +6,7 @@ $thumb = $env:PULSE_CERT_SHA1 -replace '\s',''
 $hashes = foreach ($name in $names) {
  $path = "dist\$name"
  $v = (Get-Item -LiteralPath $path).VersionInfo
- if ($v.OriginalFilename -ne $name -or $v.FileVersion -ne '10.1.0.0') { throw "Incorrect metadata for $name" }
+ if ($v.OriginalFilename -ne $name -or $v.FileVersion -ne '11.0.1.0') { throw "Incorrect metadata for $name" }
  if ($Mode -eq 'signed') {
   $sig = Get-AuthenticodeSignature -LiteralPath $path
   if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.Thumbprint -ne $thumb) { throw "Invalid publisher or timestamp for $name" }
@@ -36,7 +36,7 @@ try {
  foreach ($file in ($names + 'SHA256SUMS.txt')) {
   Copy-Item -LiteralPath "dist\$file" -Destination "$stage\dist"
  }
- $zip = Join-Path $PWD 'Pulse-10.1.0-x64.zip'
+ $zip = Join-Path $PWD 'Pulse-11.0.1-x64.zip'
  [IO.Compression.ZipFile]::CreateFromDirectory($stage,"$stage.zip")
  Move-Item -LiteralPath "$stage.zip" -Destination $zip -Force
 } finally {

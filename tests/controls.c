@@ -138,6 +138,36 @@ static void testEngine(void){
  priority=128;reconcile(&r,&m,0,0,20,112000,0,1);
  assert(priority==128);
 }
+static void advancedTest(void){
+ defaults(&options);
+ options.detect|=SMART_DEFAULT|QUIET_BACKGROUND|AUTO_UPDATE;
+ options.checksum=optionHash(&options);
+ assert(validOptions(&options,optionSize(&options)));
+ assert(gameMode(&options,0,L"CS2")==SMART_GAME);
+ assert(chooseSmart(L"cs2.exe",8,0)==COMP_GAME&&chooseSmart(L"cs2.exe",4,0)==LOW_GAME);
+ assert(chooseSmart(L"cs2.exe",8,1)==STREAM_GAME&&chooseSmart(L"abc.exe",8,0)==AAA_GAME);
+ assert(broadcast(L"obs64.exe")&&!broadcast(L"game.exe"));
+ backgroundSession=1;
+ assert(backgroundApp(L"chrome.exe")&&!backgroundApp(L"obs64.exe"));
+ backgroundSession=0;assert(!backgroundApp(L"chrome.exe"));
+ nsets=ncpu=6;groups=1;
+ for(D i=0;i<6;i++){physicalCore[i]=i/2;cores[i].group=0;cores[i].eff=i<4?12:0;}
+ Mask x;D hybrid;
+ assert(physicalSelection(&x,0,&hybrid)==3&&hybrid&&x.bits[0]==21);
+ assert(physicalSelection(&x,1,&hybrid)==2&&hybrid&&x.bits[0]==5);
+ cores[4].group=cores[5].group=1;physicalCore[4]=physicalCore[5]=0;
+ assert(physicalSelection(&x,0,&hybrid)==3);
+ Managed m={0};m.id.pid=99;m.id.birth=123;Row r={0};r.pid=99;r.birth=123;
+ priority=32;gpuGet=0;attempts=8;
+ reconcile(&r,&m,COMP_GAME,0,20,115000,0,0);
+ assert(m.rolledBack==COMP_GAME&&!m.owned&&priority==32);
+ reconcile(&r,&m,COMP_GAME,0,20,116000,0,0);
+ assert(!m.owned&&priority==32);
+ reconcile(&r,&m,LOW_GAME,0,20,117000,0,0);
+ assert(!m.rolledBack&&priority==32768);
+ reconcile(&r,&m,0,0,20,118000,0,1);
+ assert(priority==32);
+}
 static void retryTest(void){
  Row r={0};r.pid=8;r.birth=42;copy(r.name,L"child.exe");
  db.count=1;copy(db.rule[0].path,L"C:\\child.exe");
@@ -189,6 +219,6 @@ int main(void){
  rule.setLayout=layout;
  assert(applySetting(h,SETS,&rule)==0&&idCount==2&&ids[0]==800&&ids[1]==865);
  zero(rule.sets);assert(applySetting(h,SETS,&rule)==0&&!idCount);
- testEngine();
+ testEngine();advancedTest();
  return 0;
 }

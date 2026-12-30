@@ -5,7 +5,7 @@ typedef struct Managed {
  Target id;
  Rule original,applied;
  Str title;
- D mode,attempted,owned,skipped,failedBits;
+ D rolledBack,mode,attempted,owned,skipped,failedBits;
  I balanced,storeChecked,storeGame;
  U retry;
 } Managed;
@@ -140,18 +140,21 @@ static Managed*track(Row*r){
  }
  m->title=detectTitle(m->id.path);m->next=managed;managed=m;r->owner=m;return m;
 }
-static I scanGameWindows(void){return options.detect==3&&(options.optimize||options.balance);}
+#include "smart.h"
+static I scanGameWindows(void){return (options.detect&1)&&(options.detect&(2|OTHER_STORES))&&(options.optimize||options.balance);}
 static I automaticNeeded(void){return options.balance||options.optimize||managed||ownPlan;}
 static void reconcile(Row*r,Managed*m,D mode,Profile*p,D fg,U now,I heavy,I quitting){
  I idx=lookup(&db,m->id.path);
  D manual=r->manual;
  if(idx>=0)for(D k=0;k<NK;k++)if(db.rule[idx].value[k])manual|=1u<<k;
  m->skipped|=r->manual;
- I exempt=r->excluded||!fg||fg==r->pid||manual&1||m->skipped&1||!options.balance||quitting;
+ I exempt=r->excluded||!fg||fg==r->pid||manual&1||m->skipped&1||(!options.balance&&!backgroundApp(r->name))||broadcast(r->name)||quitting;
  Rule desired={0};preset(mode,&desired,p);
+ if(m->rolledBack!=mode)m->rolledBack=0;
+ if(m->rolledBack){mode=0;zero(desired);exempt=1;}
  if(desired.value[CPU])exempt=1;
  I reduce=!exempt&&heavy&&now>=r->cool;
- if(m->balanced&&!exempt&&r->coolSince==0)return;
+ if(m->balanced&&!exempt&&r->coolSince==0&&!mode)return;
  if(!reduce&&!mode&&!m->owned){m->mode=m->attempted=m->failedBits=0;return;}
  if(!quitting&&now<m->retry)return;
  if(!m->balanced&&mode==m->mode&&mode){
@@ -182,6 +185,12 @@ static void reconcile(Row*r,Managed*m,D mode,Profile*p,D fg,U now,I heavy,I quit
   }
   if(mode&&desired.value[k]&&!((manual|m->skipped|m->attempted|m->owned)&b))setTemp(m,h,k,&desired,0);
  }
+ if(mode>=COMP_GAME&&m->failedBits){
+  m->rolledBack=mode;
+  autoEvent(&m->id,L"Preset incomplete. Rolling back verified changes. Switch profile to retry.",13);
+  for(D k=0;k<NK;k++)if(!restoreField(m,h,k))m->retry=now+10000;
+  m->mode=0;
+ }
  if(reduce&&!r->coolSince&&!(m->skipped&1)){
   Rule limit={0};limit.value[CPU]=5;
   if(setTemp(m,h,CPU,&limit,1)&&(m->owned&1))m->balanced=1;
@@ -193,6 +202,9 @@ static void automate(U now,I quitting){
  static U lastSample;
  I stale=now>lastSample+6500;lastSample=now;
  D fg=foregroundPid(),load=0;I power=0;
+ backgroundSession=!quitting&&options.optimize&&gamingCount&&(options.detect&QUIET_BACKGROUND);
+ I streaming=0;
+ for(D i=0;i<nr;i++)if(broadcast(rows[i].name)){streaming=1;break;}
  detectedCount=balancedCount=gamingCount=0;
  Managed**link=&managed;
  while(*link){
@@ -210,7 +222,8 @@ static void automate(U now,I quitting){
   r->excluded=r->gaming=r->balanced=0;
   if(!r->birth||r->pid<=4||r->pid==myPid)continue;
   I pressure=pressureState(&options,load,r->cpu100,m&&m->balanced);
-  if(!options.balance||fg==r->pid||!fg||pressure<1||now<r->cool)r->hot=0;
+  if(backgroundApp(r->name)&&r->cpu100>=200)pressure=1;
+  if((!options.balance&&!backgroundApp(r->name))||fg==r->pid||!fg||pressure<1||now<r->cool)r->hot=0;
   else if(stale||!r->hot)r->hot=now;
   if(pressure>=0)r->coolSince=0;
   else if(m&&m->balanced&&!r->coolSince)r->coolSince=now;
@@ -228,10 +241,14 @@ static void automate(U now,I quitting){
   Profile*p=profile(&options,m->id.path);Str title=m->title;
   if(!title&&scanGameWindows()&&r->visible&&!m->storeChecked){
    m->storeChecked=1;
-   m->storeGame=storeCandidate(m->id.path)&&(storeFolder(m->id.path)||epicMarker(m->id.path));
+   if(storeCandidate(m->id.path)){
+    if(storeFolder(m->id.path)||epicMarker(m->id.path))m->storeGame|=2;
+    if(extraFolder(m->id.path))m->storeGame|=OTHER_STORES;
+   }
   }
-  if(!title&&options.detect==3&&m->storeGame)title=leaf(m->id.path);
+  if(!title&&(options.detect&1)&&(options.detect&m->storeGame))title=leaf(m->id.path);
   D game=gameMode(&options,p,title);
+  if(game==SMART_GAME)game=chooseSmart(leaf(m->id.path),ncpu,streaming);
   if(game)detectedCount++;
   r->excluded=(p&&p->excluded)||(options.protect&&game);
   D mode=quitting||locked||!options.optimize?0:game;
@@ -239,6 +256,7 @@ static void automate(U now,I quitting){
   D before=m->mode;
   reconcile(r,m,mode,p,fg,now,heavy,quitting||locked);
   if(m->balanced){balancedCount++;r->balanced=1;}
+  if(m->rolledBack){r->gaming=3;continue;}
   if(mode&&m->mode==mode){
    if(m->failedBits&&m->failedBits==m->attempted&&!m->owned){
     r->gaming=3;
@@ -248,7 +266,7 @@ static void automate(U now,I quitting){
    gamingCount++;r->gaming=m->failedBits?2:1;
    if(before!=mode){
     Str name=title?title:leaf(m->id.path);
-    Str label=mode==PERF_GAME?L"Performance Gaming":mode==CUSTOM_GAME?L"Custom Profile":L"Balanced Gaming";
+    Str label=profileNames[mode];
     W msg[420];fmt(msg,L"%ls - %.275ls%ls",label,name,m->failedBits?L" (partial, see log)":L"");
     autoEvent(&m->id,msg,0);if(options.notify)notifyGame(msg);
    }

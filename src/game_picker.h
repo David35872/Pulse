@@ -1,12 +1,7 @@
 #pragma once
 #include "game_target.h"
-typedef struct {
- D size;H owner,instance;Str filter;W*custom;D customSize,index;
- W*file;D maxFile;W*fileTitle;D titleSize;Str directory,title;
- D flags;S offset,extension;Str defaultExt;L data;H hook;Str templateName;
- H reserved;D unused,extra;
-} GameOpenFile;
-_Static_assert(sizeof(GameOpenFile)==152&&offsetof(GameOpenFile,flags)==96,"OPENFILENAMEW x64");
+#include "game_picker_types.h"
+static Str pickerDirectory;
 static I chooseGame(W*path){
  static H dialog;
  if(!dialog)dialog=LoadLibraryExW(L"comdlg32.dll",0,0x800);
@@ -18,6 +13,7 @@ static I chooseGame(W*path){
  if(!openFile||!dialogError)return failed(L"Windows file picker unavailable",127);
  GameOpenFile f={0};
  f.size=sizeof f;f.owner=window;f.file=path;f.maxFile=PATHLEN;
+ f.directory=pickerDirectory;
  f.title=L"Choose the game's executable";
  f.filter=L"Game executables (*.exe)\0*.exe\0";f.index=1;
  f.flags=0x80000|0x1000|0x800|8|4;

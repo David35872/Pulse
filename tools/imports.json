@@ -63,7 +63,14 @@
     "GlobalMemoryStatusEx",
     "IsProcessInJob",
     "GetLocaleInfoW",
-    "SetDefaultDllDirectories"
+    "SetDefaultDllDirectories",
+    "CreatePipe",
+    "SetHandleInformation",
+    "PeekNamedPipe",
+    "FindFirstFileW",
+    "FindNextFileW",
+    "FindClose",
+    "MultiByteToWideChar"
   ],
   "advapi32": [
     "LookupAccountSidW",
@@ -76,7 +83,8 @@
     "RegCreateKeyExW",
     "RegSetValueExW",
     "RegDeleteValueW",
-    "RegCloseKey"
+    "RegCloseKey",
+    "ConvertStringSecurityDescriptorToSecurityDescriptorW"
   ],
   "user32": [
     "GetForegroundWindow",
@@ -200,6 +208,9 @@
     "qsort"
   ],
   "bcrypt": [
-    "BCryptGenRandom"
+    "BCryptGenRandom",
+    "BCryptOpenAlgorithmProvider",
+    "BCryptHash",
+    "BCryptCloseAlgorithmProvider"
   ]
 }

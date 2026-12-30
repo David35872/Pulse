@@ -24,7 +24,7 @@ static I run(void){
    I ok=DeleteFileW(link)||GetLastError()==2;
    if(registered(target)&&regWrite(RUNKEY,RUNNAME,0))ok=0;
    fmt(dir,L"%ls\\Programs\\Pulse",base);RemoveDirectoryW(dir);
-   MessageBoxW(0,ok?L"Pulse removed. Saved rules remain in %LOCALAPPDATA%\\Pulse.":L"Program removed. Could not remove all shortcuts or sign-in settings.",NAME,ok?64:48);
+   MessageBoxW(0,ok?L"Pulse removed. Remove any desktop shortcut manually. Saved rules remain in %LOCALAPPDATA%\\Pulse.":L"Program removed. Could not remove all shortcuts or sign-in settings.",NAME,ok?64:48);
    return !ok;
   }
  }
@@ -54,6 +54,11 @@ static I run(void){
   warn(0,L"Installed file could not be verified. Pulse was not launched.");return 1;
  }
  if(!shortcut(target,link))warn(0,L"The program was installed, but Start menu shortcut creation failed.");
+ W desktop[260],desktopLink[512];
+ if(!SHGetFolderPathW(0,16,0,0,desktop)){
+  fmt(desktopLink,L"%ls\\Pulse.lnk",desktop);
+  if(GetFileAttributesW(desktopLink)==0xffffffffu&&ask(0,L"Create a Pulse shortcut on your desktop?")&&!shortcut(target,desktopLink))warn(0,L"Could not create the desktop shortcut.");
+ }
  if((L)ShellExecuteW(0,L"open",target,0,dir,1)<=32){
   CloseHandle(installed);warn(0,L"Installation completed. Windows could not start Pulse.");return 1;
  }

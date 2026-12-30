@@ -1,4 +1,4 @@
-import json, subprocess as sp, os
+import hashlib, json, subprocess as sp, os
 from pathlib import Path
 from struct import pack as P, pack_into, unpack_from
 os.chdir(Path(__file__).resolve().parents[1])
@@ -17,10 +17,10 @@ def version(filename):
         for child in kids:
             raw=align(raw)+child
         return P("<HHH",len(raw),len(v)//(2 if text else 1),int(text))+raw[6:]
-    fixed=P("<13I",0xfeef04bd,65536,(10<<16)|1,0,(10<<16)|1,0,63,0,0x40004,1,0,0,0)
+    fixed=P("<13I",0xfeef04bd,65536,11<<16,1<<16,11<<16,1<<16,63,0,0x40004,1,0,0,0)
     table=block("040904B0",kids=[block(k,utf(v)) for k,v in [
         ("InternalName",filename),("FileDescription",{"Pulse":"Pulse Process Manager","PulseSetup":"Pulse Setup","PulseCheck":"Pulse Diagnostics"}[filename]),("ProductName","Pulse"),
-        ("FileVersion","10.1.0.0"),("ProductVersion","10.1.0.0"),("OriginalFilename",filename+".exe")]])
+        ("FileVersion","11.0.1.0"),("ProductVersion","11.0.1.0"),("OriginalFilename",filename+".exe")]])
     tr=block("Translation",P("<HH",1033,1200),text=False)
     return block("VS_VERSION_INFO",fixed,[block("StringFileInfo",kids=[table]),block("VarFileInfo",kids=[tr])],False)
 
@@ -80,6 +80,11 @@ def compile_target(src,filename,setup):
     assert not undefined,undefined
     data=icons()
     data[16]={1:{1033:version(filename)}}
+    if src=="main":
+        assets=[Path("assets",name).read_bytes() for name in ("PresentMon-2.6.1-x64.exe","PresentMon-LICENSE.txt","PresentMon-THIRD_PARTY.txt")]
+        if hashlib.sha256(assets[0]).hexdigest()!="809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a":
+            raise ValueError("Unexpected PresentMon binary")
+        data[10]={102+i:{1033:raw} for i,raw in enumerate(assets)}
     if setup:data[10]={101:{1033:Path("dist/Pulse.exe").read_bytes()}}
     res=build/(src+".res.o")
     resources(data,res)

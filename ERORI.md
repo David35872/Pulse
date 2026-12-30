@@ -1,4 +1,17 @@
-# Pulse 10.1.0 — erori și soluții
+# Pulse 11.0.1 — erori și soluții
+
+## FPS indisponibil sau captură incompletă
+
+Verifică dacă ai selectat procesul jocului, dacă Windows permite pornirea sesiunii de monitorizare și dacă jocul a produs cadre pe întreaga durată. PresentMon 2.6.1 este inclus în Pulse. Codul 6 indică faptul că sesiunea de monitorizare nu a putut porni. Verifică permisiunile și celelalte sesiuni active. Dacă verificarea de integritate eșuează, reinstalează Pulse dintr-o sursă de încredere. Ferestrele minimizate și mai multe fluxuri grafice pot invalida comparația. Încearcă aceeași scenă în mod borderless. Un rezultat absent nu înseamnă zero FPS.
+
+## Preset incomplete
+
+O setare a fost refuzată sau nu a putut fi confirmată. Verifică rezultatele restaurării în Actions log. Alege Custom și lasă setarea incompatibilă pe Unchanged. Dacă restaurarea automată eșuează, verifică valorile Current înainte să continui.
+
+## Profil incompatibil
+
+Măștile de procesor depind de topologie. Reconfigurează Smart CPU Affinity pe calculatorul țintă. Folosește un nume nou la fiecare export.
+
 
 Dacă verificarea eșuează, verifică accesul la GitHub și disponibilitatea Windows PowerShell 5.1. O versiune egală sau mai veche nu se instalează. Un ZIP singur nu este suficient pentru actualizare. Pentru o înlocuire eșuată verifică directorul aplicației și copia .bak.
 

@@ -35,6 +35,13 @@ typedef struct {D size;I width,height;S planes,bpp;D compression,image;I xp,yp;D
 #define copy(buf,s) lstrcpynW((buf),(s),(I)COUNT(buf))
 #define zero(obj) memset(&(obj),0,sizeof(obj))
 #define API extern
+API I CreatePipe(H*,H*,H,D);
+API I SetHandleInformation(H,D,D);
+API I PeekNamedPipe(H,H,D,D*,D*,D*);
+API H FindFirstFileW(Str,H);
+API I FindNextFileW(H,H);
+API I FindClose(H);
+API I MultiByteToWideChar(D,D,const char*,I,W*,I);
 API H CreateEventW(H,I,I,Str);
 API I CreateProcessW(Str,W*,H,H,I,D,H,Str,H,H);
 API I GetExitCodeProcess(H,D*);
@@ -224,8 +231,12 @@ API H calloc(U,U);
 API void free(H);
 API void qsort(H,U,U,I(*)(const void*,const void*));
 #endif
-#ifdef PULSE_GNU
 API I BCryptGenRandom(H,B*,D,D);
+API I BCryptOpenAlgorithmProvider(H*,Str,Str,D);
+API I BCryptHash(H,B*,D,B*,D,B*,D);
+API I BCryptCloseAlgorithmProvider(H,D);
+API I ConvertStringSecurityDescriptorToSecurityDescriptorW(Str,D,H*,D*);
+#ifdef PULSE_GNU
 U __stack_chk_guard;
 __attribute__((noreturn,no_stack_protector)) void __stack_chk_fail(void){ExitProcess(0xc0000409u);__builtin_trap();}
 #define ENTRY(fn) __attribute__((no_stack_protector)) void start(void){if(BCryptGenRandom(0,(B*)&__stack_chk_guard,8,2)||!__stack_chk_guard)ExitProcess(1);else ExitProcess(fn());}

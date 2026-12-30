@@ -1,3 +1,11 @@
+## Pulse 11.0.1 for Windows x64
+
+Bundled the official PresentMon CLI 2.6.1 x64 and its notices in Pulse. Live FPS, benchmarks and AutoTune now prepare the component on demand. Corrected the lowercase msBetweenPresents column in the legacy CSV output. Added integrity checks, cleanup and trace diagnostics. This is an unsigned test build.
+
+## Pulse 11.0.0 for Windows x64
+
+Test build with game library, Smart Game Boost, four additional presets, CPU topology selection, temporary background priorities, automatic preset rollback, shareable profiles and opt-in update checks. PresentMon CLI enables timed comparisons, AutoTune, slow frame events and live FPS. The native installer offers a desktop shortcut. Full Windows and in-game validation remains pending.
+
 ## Pulse 10.1.0 for Windows x64
 
 [Windows setup wizard](https://github.com/David35872/Pulse/releases/download/v10.1.0/PulseSetup-Wizard.exe) · [Portable EXE](https://github.com/David35872/Pulse/releases/download/v10.1.0/Pulse.exe) · [Complete ZIP](https://github.com/David35872/Pulse/releases/download/v10.1.0/Pulse-10.1.0-x64.zip) · [Checksums](https://github.com/David35872/Pulse/releases/download/v10.1.0/SHA256SUMS.txt)

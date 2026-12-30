@@ -1,5 +1,5 @@
 #pragma once
-typedef struct MenuText {struct MenuText*next;W name[320];I branch;} MenuText;
+typedef struct MenuText {struct MenuText*next;W name[320];I branch;H icon;} MenuText;
 static MenuText*menuHead;
 static H menuBrush;
 static I px(I);
@@ -42,6 +42,7 @@ static I menuMessage(D msg,L param){
  }else{
   H font=SelectObject(dc,fonts[0]);I mode=SetBkMode(dc,1);
   D color=SetTextColor(dc,rgb(e->state&6?0xa9a9ae:0xf5f5f6));
+  if(e->t->icon)DrawIconEx(dc,r.l+px(6),r.t+px(4),e->t->icon,px(16),px(16),0,0,3);
   if(e->state&8){Rect mark=r;mark.l+=px(8);DrawTextW(dc,L"\x2713",1,&mark,0x24);}
   r.l+=px(29);r.r-=px(22);
   DrawTextW(dc,e->t->name,-1,&r,0x8824);
@@ -53,7 +54,7 @@ static I menuMessage(D msg,L param){
 static I popupAt(H m,Point pt){
  SetForegroundWindow(window);
  I id=TrackPopupMenu(m,0x102,pt.x,pt.y,0,window,0);
- DestroyMenu(m);while(menuHead){MenuText*t=menuHead;menuHead=t->next;free(t);}
+ DestroyMenu(m);while(menuHead){MenuText*t=menuHead;menuHead=t->next;if(t->icon)DestroyIcon(t->icon);free(t);}
  PostMessageW(window,0,0,0);return id;
 }
 static I popup(H m){Point pt;GetCursorPos(&pt);return popupAt(m,pt);}

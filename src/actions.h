@@ -155,7 +155,7 @@ static void context(D index,I only){
   I code=action-100,k=code/30,persist=(code%30)/15,v=code%15;
   if((k==AFF||k==SETS)&&v)openGrid(k,persist);
   else perform(k,v,persist);
- }else if(action>=639&&action<=646)gameAction(work.path,action);
+ }else if(action>=639&&action<=654)gameAction(work.path,action);
  else if(action==600)MessageBoxW(window,work.path,L"Executable path",64);
  else if(action>=610&&action<=616){
   if(action==610){warningMB=0;record(L"Session memory warning disabled.",0);}

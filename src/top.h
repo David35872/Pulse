@@ -58,12 +58,23 @@ static void topMenu(I which){
   sub(root,powerMenu(),L"Power");divider(root);
   item(root,3,L"Reset all saved rules...",0,locked?0:!db.count);
  }else if(which==4){
-  item(root,48,L"System Monitor...",widgets!=0,0);
+  item(root,800,L"Game Library...",0,0);
+  item(root,801,L"Performance Overlay",widgets&&pinned,0);divider(root);
+  item(root,802,L"PresentMon 2.6.1 and licenses...",0,0);
+  item(root,809,L"Live FPS + stutter detection",bench.child&&bench.live,!live||bench.child||updateProcess);
+  item(root,803,L"Benchmark selected game - Before",0,!live||bench.child||updateProcess);
+  item(root,804,L"Capture After",0,bench.child||updateProcess||bench.tuning||bench.done!=1);
+  item(root,805,L"Optimize My Game - AutoTune...",0,!live||bench.child||updateProcess);
+  item(root,806,L"Run next AutoTune trial",0,bench.child||updateProcess||!bench.tuning||!bench.done||bench.done>=3);
+  item(root,807,L"Cancel capture",0,!bench.child);
+  item(root,808,L"Results...",0,!bench.done||bench.child);
+  divider(root);item(root,48,L"System Monitor...",widgets!=0,0);
   item(root,41,L"Hardware details...",0,0);item(root,40,L"Graphics settings...",0,0);
   item(root,704,L"Power settings...",0,0);item(root,17,L"Startup Apps...",0,0);
   divider(root);item(root,42,L"Windows Task Manager",0,0);
  }else if(which==5){
-  item(root,43,L"What's new in Pulse 10.1.0",0,0);item(root,44,L"Check for updates...",0,0);
+  item(root,43,L"What's new in Pulse 11.0.1",0,0);item(root,44,L"Check for updates...",0,bench.child!=0);
+  item(root,518,L"Automatic update checks",options.detect&AUTO_UPDATE,0);
   item(root,8,L"Open installed location",0,0);
  }else{
   item(root,45,L"Using Pulse...",0,0);item(root,46,L"Permissions and error codes",0,0);
@@ -73,7 +84,7 @@ static void topMenu(I which){
  I cmd=popupAt(root,pt);
  if(cmd==1){saveLayout();ShowWindow(window,0);}
  else if(cmd==2)changeStartup(!registered(exe));
- else if(cmd>=501&&cmd<=535)optionCommand(cmd,&game);
+ else if(cmd>=501&&cmd<=536)optionCommand(cmd,&game);
  else if(cmd==600){
   W desktop[260],path[512];
   if(SHGetFolderPathW(0,16,0,0,desktop))warn(window,L"Could not locate your Desktop.");
@@ -92,6 +103,23 @@ static void topMenu(I which){
  else if(cmd==15)frozen=!frozen;
  else if(cmd==49)hideGpu=!hideGpu;
  else if(cmd==50)hideMemory=!hideMemory;
+ else if(cmd==800)gameLibrary();
+ else if(cmd==801){
+  openMonitor();
+  if(widgets&&SetWindowPos(widgets,(H)(L)(pinned?-2:-1),0,0,0,0,0x13))pinned=!pinned;
+ }
+ else if(cmd==802){
+  if(ask(window,L"PresentMon CLI 2.6.1 x64 by Intel is built into Pulse. No separate installation is required.\n\nOpen the verified component folder to read LICENSE.txt and THIRD_PARTY.txt?")){if(ensureMonitor())reveal(pmDirectory);}
+ }
+ else if(cmd>=803&&cmd<=806)beginCapture(game,cmd>=805,cmd==804||cmd==806,0);
+ else if(cmd==809){
+  beginCapture(game,0,0,1);
+  if(bench.child&&bench.live){
+   openMonitor();if(widgets&&SetWindowPos(widgets,(H)(L)-1,0,0,0,0,0x13))pinned=1;
+  }
+ }
+ else if(cmd==807)cancelCapture();
+ else if(cmd==808)showScores();
  else if(cmd==48)openMonitor();
  else if(cmd==19){hideLog=!hideLog;clamp();}
  else if(cmd==17)settingsLink(L"ms-settings:startupapps");
@@ -105,11 +133,11 @@ static void topMenu(I which){
   W path[512],sys[260];D n=GetSystemDirectoryW(sys,260);
   if(n&&n<260){fmt(path,L"%ls\\Taskmgr.exe",sys);if((L)ShellExecuteW(window,L"open",path,0,sys,1)<=32)warn(window,L"Could not start Task Manager.");}
  }
- else if(cmd==43)MessageBoxW(window,L"Pulse 10.1.0\n\nCheck for updates from GitHub Releases. Enable Steam and Epic Games libraries under Options > Game Optimization.",NAME,64);
+ else if(cmd==43)MessageBoxW(window,L"Pulse 11.0.1\n\nPresentMon CLI 2.6.1 is included. Select a running game, then use Tools for Live FPS, Benchmark or AutoTune.",NAME,64);
  else if(cmd==44)checkUpdates();
  else if(cmd==45)MessageBoxW(window,L"Select a process and right-click it, or use Options.\nCurrent changes this instance. Always saves a rule.\n\nCPU Sets: select CPUs, then OK. Clear restores automatic scheduling. Use + for a session preset.\n\nCtrl+F searches. Shift + mouse wheel scrolls columns. Close hides Pulse in the tray.",NAME,64);
  else if(cmd==46)MessageBoxW(window,L"0xC0000061: The required privilege is missing. Windows may deny I/O priority changes even when elevated.\n\n0x00000005: Access denied or blocked by a safety check. Critical and protected targets cannot be changed.",NAME,64);
- else if(cmd==47)MessageBoxW(window,L"Pulse  |  10.1.0  |  Windows x64\nDeveloped by david_k_\n\nFree and open source under the MIT License.\nNo paid upgrades or subscription prompts.",L"About Pulse",64);
+ else if(cmd==47)MessageBoxW(window,L"Pulse  |  11.0.1  |  Windows x64\nDeveloped by david_k_\n\nFree and open source under the MIT License.\nNo paid upgrades or subscription prompts.",L"About Pulse",64);
  else if(cmd>=700)choosePower(cmd);
  if(cmd==3&&ask(window,L"Delete every saved rule and its backup? This cannot be undone. Running processes and Windows settings will not change.")){
   zero(stage);seal(&stage);

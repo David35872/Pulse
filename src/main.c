@@ -50,6 +50,8 @@ static void installTray(void){
  inTray=Shell_NotifyIconW(0,&tray);
  if(!inTray)inTray=Shell_NotifyIconW(1,&tray);
 }
+#include "benchmark.h"
+#include "library.h"
 #include "panels.h"
 static U lastTimer;
 #include "shortcut.h"
@@ -125,7 +127,14 @@ static L procedure(H w,D m,U a,L b){
    GetWindowTextW(search,filter,COUNT(filter));scroll=0;rebuild();repaint();
   }return 0;
  case 0x113:{
+  if(a==11){captureTick();return 0;}
   if(updateTick())return 0;
+  static U due;
+  U tick=GetTickCount64();
+  if(!due)due=tick+60000;
+  if(tick>=due&&!busy&&!editing&&!bench.child&&!updateProcess&&(options.detect&AUTO_UPDATE)){
+   due=tick+86400000;startCheck(1);
+  }
   U now=GetTickCount64();
   uiResponse=lastTimer?responsiveness(now-lastTimer,intervals[speed]):-1;
   lastTimer=now;
@@ -219,8 +228,8 @@ static L procedure(H w,D m,U a,L b){
   else if(ask(w,L"System tray unavailable. Exit Pulse?"))DestroyWindow(w);
   return 0;
  case 0x11:if(ready)saveLayout();return 1;
- case 0x16:if(a&&ready)automate(GetTickCount64(),1);return 0;
- case 2:if(ready){saveLayout();automate(GetTickCount64(),1);}ready=0;if(widgets)DestroyWindow(widgets);if(properties)DestroyWindow(properties);KillTimer(w,1);Shell_NotifyIconW(2,&tray);PostQuitMessage(0);return 0;
+ case 0x16:if(a&&ready){cancelCapture();automate(GetTickCount64(),1);}return 0;
+ case 2:if(ready){cancelCapture();forgetMonitor();saveLayout();automate(GetTickCount64(),1);}ready=0;if(widgets)DestroyWindow(widgets);if(properties)DestroyWindow(properties);KillTimer(w,1);Shell_NotifyIconW(2,&tray);PostQuitMessage(0);return 0;
  }
  return DefWindowProcW(w,m,a,b);
 }

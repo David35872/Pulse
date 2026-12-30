@@ -62,7 +62,14 @@ static L panelProc(H w,D msg,U a,L b){
   box(0,0,width+2,dip(r.b)+2,0,SURFACE);
   if(w==widgets){
    drawTrend(monitorX);
-   label(10,99,width-20,25,pinned?L"Always on top   •   ON":L"Always on top   •   OFF",0,pinned?GREEN:MUTED,2);
+   W zone[48]=L"Thermal zone N/A",line[192];
+   if(zoneC>=0)fmt(zone,L"Thermal zone %d C",zoneC);
+   D fps=bench.data.rolling;
+   if(bench.child&&fps&&bench.data.other<=bench.data.count/10&&GetTickCount64()-bench.lastData<2200)
+    fmt(line,L"%u.%u FPS   /   %u.%u ms   /   %u spikes   /   %ls",fps/10,fps%10,10000/fps,(100000/fps)%10,bench.data.spikes,zone);
+   else fmt(line,L"%ls     /     %ls",bench.child?L"Waiting for frames":L"FPS capture off",zone);
+   label(10,99,width-185,25,line,0,GREEN,0);
+   label(width-170,99,160,25,pinned?L"Always on top   •   ON":L"Always on top   •   OFF",0,pinned?GREEN:MUTED,2);
   }else if(w==properties)propertiesView(width);
   BitBlt(dc,0,0,r.r,r.b,canvas,0,0,0xcc0020);
   SelectObject(canvas,old);DeleteObject(bmp);DeleteDC(canvas);

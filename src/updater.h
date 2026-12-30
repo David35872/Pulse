@@ -3,7 +3,7 @@ static const W updateScript[]=
  L"$ProgressPreference='SilentlyContinue'\r\n"
  L"$env:PSModulePath=$PSHOME+'\\Modules'\r\n"
  L"Add-Type -AssemblyName System.Windows.Forms\r\n"
- L"function notice($text){[void][System.Windows.Forms.MessageBox]::Show($text,'Pulse Updates')}\r\n"
+ L"function notice($text){if($quiet){return};[void][System.Windows.Forms.MessageBox]::Show($text,'Pulse Updates')}\r\n"
  L"$tmp=$null\r\n"
  L"try {\r\n"
  L" $ev=[Threading.EventWaitHandle]::OpenExisting($eventName)\r\n"
@@ -24,6 +24,7 @@ static const W updateScript[]=
  L" $hash=$file.digest.Substring(7)\r\n"
  L" $question='Install Pulse '+$v+' from David35872/Pulse on GitHub? This replaces only '+$dest+', keeps a .bak copy and restarts Pulse. The download may be unsigned.'\r\n"
  L" if([System.Windows.Forms.MessageBox]::Show($question,'Pulse Updates','YesNo','Question','Button2') -ne 'Yes'){exit 2}\r\n"
+ L" $quiet=0\r\n"
  L" $base=[IO.Path]::Combine($dir,'Pulse-'+[guid]::NewGuid().ToString('N'))\r\n"
  L" $tmp=$base+'.exe'\r\n"
  L" $bak=$base+'.bak'\r\n"
@@ -59,7 +60,7 @@ static const W updateScript[]=
  L" if($tmp -and [IO.File]::Exists($tmp)){[IO.File]::Delete($tmp)}\r\n"
  L"}\r\n";
 static H updateProcess,updateReady;
-static void checkUpdates(void){
+static void startCheck(I quiet){
  if(updateProcess){warn(window,L"An update check is already running.");return;}
  W sys[260],ps[400],eventName[120];static W command[12000];
  struct {D cb;B rest[100];} si={104,{0}};
@@ -68,7 +69,7 @@ static void checkUpdates(void){
  if(!len||len>=COUNT(sys)){warn(window,L"Cannot locate Windows PowerShell.");return;}
  fmt(ps,L"%ls\\WindowsPowerShell\\v1.0\\powershell.exe",sys);
  fmt(eventName,L"Local\\Pulse.Update.%u.%llu",myPid,GetTickCount64());
- fmt(command,L"\"%ls\" -NoLogo -NoProfile -NonInteractive -STA -Command \"$pulseId=%u; $eventName='%ls'; %ls\"",ps,myPid,eventName,updateScript);
+ fmt(command,L"\"%ls\" -NoLogo -NoProfile -NonInteractive -STA -Command \"$quiet=%u; $pulseId=%u; $eventName='%ls'; %ls\"",ps,(D)quiet,myPid,eventName,updateScript);
  SetLastError(0);
  updateReady=CreateEventW(0,1,0,eventName);
  if(!updateReady||GetLastError()==183||!CreateProcessW(ps,command,0,0,0,0x08000000,0,sys,&si,&pi)){
@@ -78,6 +79,7 @@ static void checkUpdates(void){
  CloseHandle(pi.thread);updateProcess=pi.process;
  record(L"Checking GitHub Releases for updates...",0);
 }
+static void checkUpdates(void){startCheck(0);}
 static I updateTick(void){
  if(!updateProcess)return 0;
  if(!WaitForSingleObject(updateProcess,0)){

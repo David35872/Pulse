@@ -1,0 +1,145 @@
+name: Publish Pulse 11.0.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish11.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the packaged Windows files and launch Pulse
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $path = $pwd.Path
+          if ((Get-FileHash Pulse.exe).Hash -ne '34c5f17ea7f81595d823d3b0a0aec3b113ad68e999a39750bc79041af2c677c9') { throw 'Unexpected root executable' }
+          Get-Content release/SHA256SUMS.txt | ForEach-Object {
+            $hash,$file = $_ -split '  '
+            $target = if ($file -eq 'Pulse.exe') { $file } else { "release/$file" }
+            if ((Get-FileHash $target).Hash -ne $hash) { throw "Checksum mismatch for $file" }
+          }
+          $scriptText = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes("$path\Pulse.exe"))
+          $start = $scriptText.IndexOf("$"+"ErrorActionPreference='Stop'",[StringComparison]::Ordinal)
+          if ($start -lt 0) { throw 'Missing update script' }
+          $end = $scriptText.IndexOf([char]0,$start)
+          [void][scriptblock]::Create($scriptText.Substring($start,$end-$start))
+          $check = Start-Process "$pwd\release\PulseCheck.exe" -ArgumentList '--ci' -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw "PulseCheck step $($check.ExitCode)" }
+          $app = Start-Process "$pwd\Pulse.exe" -ArgumentList '--admin-requested' -PassThru
+          try {
+            Start-Sleep 8
+            $sample = Get-Process -Id $app.Id
+            $start = $sample.CPU
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep 15
+            $end = Get-Process -Id $app.Id
+            $cpu = 100 * ($end.CPU - $start) / ($watch.Elapsed.TotalSeconds * [Environment]::ProcessorCount)
+            "Pulse desktop CPU {0:N3}% / working set {1:N2} MiB / processor time from {2} to {3} s" -f $cpu, ($end.WorkingSet64 / 1MB), $start, $end.CPU
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding -or $app.MainWindowTitle -ne 'Pulse') { throw 'Unexpected application window' }
+            Write-Output 'Verified package on Windows. Pulse opened and responded.'
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+  setup:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build dark wizard
+        shell: powershell
+        run: |
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc) -or (Get-Item $iscc).VersionInfo.FileMinorPart -lt 6) {
+            choco upgrade innosetup -y --no-progress
+            if ($LASTEXITCODE) {throw 'Inno Setup installation failed'}
+          }
+          ./installer/build.ps1
+      - name: Verify install and removal with default settings and with opt-out
+        shell: powershell
+        run: ./installer/test.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wizard
+          path: dist/PulseSetup-Wizard.exe
+          if-no-files-found: error
+  publish:
+    needs: [verify, setup]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: wizard
+          path: dist
+      - name: Verify binaries and build release ZIP
+        run: |
+          set -eu
+          sha256sum --check <<'SUMS'
+          34c5f17ea7f81595d823d3b0a0aec3b113ad68e999a39750bc79041af2c677c9  Pulse.exe
+          94e156076160b70476490037e91d41c8466df4f3b6ad7655014b31587aee2f57  release/PulseSetup.exe
+          2bcb2c4500c9dcfe3c84974744ef2440aeb242610e7f5e76067392a02a4e9ce8  release/PulseCheck.exe
+          SUMS
+          sh tests/local.sh
+          mkdir -p dist
+          cp Pulse.exe release/*.exe dist/
+          python3 tools/verify.py
+          diff -u release/SHA256SUMS.txt dist/SHA256SUMS.txt
+          python3 tools/release.py
+          echo 'e5de27adbb25c444bc49be7d685646a02f32c145e4fb48c2442f16e5f4c3c2ac  dist/Pulse-11.0.1-x64.zip' | sha256sum --check
+      - name: Publish new release and verify all downloaded files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes.md <<'NOTES'
+          **Windows 10 and 11 x64** · Free and open source · by david_k_
+
+          Pulse now includes [PresentMon CLI 2.6.1](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1). Select a running game and open **Tools** to start a live FPS capture, compare benchmarks or try AutoTune. No separate PresentMon download is required.
+
+          ### Downloads
+
+          - [Setup wizard](https://github.com/David35872/Pulse/releases/download/v11.0.1/PulseSetup-Wizard.exe) · Guided installation with optional desktop shortcut and startup.
+          - [Portable Pulse.exe](https://github.com/David35872/Pulse/releases/download/v11.0.1/Pulse.exe) · Run directly.
+          - [Complete ZIP](https://github.com/David35872/Pulse/releases/download/v11.0.1/Pulse-11.0.1-x64.zip) · Executables, source, tests and build instructions.
+
+          ### Changes since 10.1.0
+
+          - Game Library, Smart Game Boost, CPU topology choices and profile sharing.
+          - Live FPS, slow-frame detection and timed comparisons. Fixed parsing of the legacy msBetweenPresents column.
+          - On-demand extraction and integrity checks for PresentMon. Optional automatic update checks.
+
+          **Before updating**, exit Pulse from the tray and back up %LOCALAPPDATA%\Pulse. Older versions may reject new settings. This build is unsigned. Live frame capture depends on Windows tracing permissions and game compatibility. In-game performance has not been validated on physical gaming hardware.
+
+          [Guide and limitations](https://github.com/David35872/Pulse/blob/v11.0.1/README.md) · [Verification steps](https://github.com/David35872/Pulse/blob/v11.0.1/TESTARE.md)
+          NOTES
+          (cd dist && sha256sum PulseSetup-Wizard.exe > PulseSetup-Wizard.sha256)
+          gh release create v11.0.1 dist/PulseSetup-Wizard.exe dist/PulseSetup-Wizard.sha256 dist/Pulse.exe dist/PulseSetup.exe dist/PulseCheck.exe dist/Pulse-11.0.1-x64.zip dist/SHA256SUMS.txt --title 'Pulse 11.0.1' --notes-file notes.md --target "$GITHUB_SHA"
+          gh release download v11.0.1 -D downloaded
+          cmp dist/SHA256SUMS.txt downloaded/SHA256SUMS.txt
+          cd downloaded
+          sha256sum --check SHA256SUMS.txt
+          sha256sum --check PulseSetup-Wizard.sha256
+          unzip -t Pulse-11.0.1-x64.zip
+          unzip -p Pulse-11.0.1-x64.zip Pulse.exe | cmp - Pulse.exe
+          unzip -q Pulse-11.0.1-x64.zip -d package
+          cmp package/dist/PulseSetup.exe PulseSetup.exe
+          cmp package/dist/PulseCheck.exe PulseCheck.exe
+          cmp package/dist/Pulse.exe Pulse.exe
+          cd package
+          sh tests/local.sh
+          echo 'Verified archive and published executables'
+

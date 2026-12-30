@@ -98,15 +98,22 @@ static I storeCandidate(Str path){
  for(D i=0;i<COUNT(folders);i++)if(hasText(path,folders[i]))return 0;
  return 1;
 }
-static I storeFolder(Str path){
- static const Str roots[]={L"\\steamapps\\common\\",L"\\Epic Games\\",L"\\EpicGames\\"};
+static I inLibrary(Str path,const Str*roots,D length){
  for(Str p=path;*p;p++)if(*p==L'\\'){
-  for(D i=0;i<COUNT(roots);i++)if(startsFold(p,roots[i])){
+  for(D i=0;i<length;i++)if(startsFold(p,roots[i])){
    Str folder=p;for(Str q=roots[i];*q;q++)folder++;
    if(*folder&&*folder!=L'\\'&&folder<leaf(path))return 1;
   }
  }
  return 0;
+}
+static I storeFolder(Str path){
+ static const Str roots[]={L"\\steamapps\\common\\",L"\\Epic Games\\",L"\\EpicGames\\"};
+ return inLibrary(path,roots,COUNT(roots));
+}
+static I extraFolder(Str path){
+ static const Str roots[]={L"\\XboxGames\\",L"\\EA Games\\",L"\\Origin Games\\",L"\\Ubisoft Game Launcher\\games\\",L"\\Ubisoft\\games\\"};
+ return inLibrary(path,roots,COUNT(roots));
 }
 static I epicMarker(Str path){
  W dir[PATHLEN+16];copy(dir,path);

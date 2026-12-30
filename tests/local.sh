@@ -30,3 +30,14 @@ echo 'PASS - game catalog, profile validation, thresholds, exclusions, presets a
 gcc -O2 -fno-builtin -fshort-wchar -ffunction-sections -fdata-sections -Wl,--gc-sections tests/updater.c -o build/updater
 ./build/updater
 echo 'PASS - updater launch, duplicate check, cancel, failure, no upgrade, busy UI and ready signal (mock Windows API)'
+
+gcc -O2 -Wall -Wextra -Werror -fshort-wchar -Wno-unused-function -fno-builtin tests/frames.c -o build/frames
+./build/frames
+echo 'PASS - PresentMon CSV chunks, PID, swap chains, frame times, lows, stutters and conservative comparisons'
+gcc -O2 -Wall -Wextra -Werror -fshort-wchar -Wno-unused-function -fno-builtin -ffunction-sections -fdata-sections -Wl,--gc-sections tests/profiles.c -o build/profiles
+./build/profiles
+echo 'PASS - portable profile corruption, priority bounds, CPU topology mismatch, mask overflow'
+
+gcc -O2 -Wall -Wextra -Werror -fshort-wchar -Wno-unused-function -fno-builtin -ffunction-sections -fdata-sections -Wl,--gc-sections tests/presentmon.c -lcrypto -o build/pmtest
+./build/pmtest
+echo 'PASS - official CLI, corrupted input/output, hash failure, path checks, access denied, session reuse and cleanup (mock Win32)'

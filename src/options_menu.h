@@ -18,14 +18,18 @@ static void finishCustom(void){
 static H gameItems(Str path){
  H m=menu();Profile*p=profile(&options,path);D mode=p?p->mode:0;
  I unsafe=excludedBinary(path)||hasText(path,L"\\Windows\\");
- item(m,640,L"Automatic (Performance Gaming)",mode==0,0);
+ item(m,640,options.detect&SMART_DEFAULT?L"Automatic (Smart Game Boost)":L"Automatic (Performance Gaming)",mode==0,0);
  item(m,641,L"Balanced Gaming",mode==1,unsafe);
  item(m,642,L"Performance Gaming",mode==2,unsafe);
+ for(I i=SMART_GAME;i<=LOW_GAME;i++)item(m,642+i,profileNames[i],mode==(D)i,unsafe);
+ item(m,652,L"Smart CPU Affinity...",0,unsafe||!nsets);
  item(m,643,L"Custom Profile...",mode==3,unsafe);
  item(m,644,L"Disable for This Game",mode==4,0);
  divider(m);
  W prev[4096];I high=!gpuValue(path,prev,COUNT(prev))&&gpuChoice(prev)==3;
  item(m,645,L"Approve High Performance GPU...",high,unsafe);
+ item(m,653,L"Export profile...",0,!p||!mode||mode==NO_GAME);
+ item(m,654,L"Import profile...",0,unsafe);
  item(m,646,L"Delete game profile...",0,!p);
  if(!options.optimize)item(m,0,L"Enable in Options to apply profiles",0,1);
  return m;
@@ -55,11 +59,17 @@ static void customize(Str path){
  }
  p->mode=CUSTOM_GAME;saveAutomation(0);
 }
+#include "sharing.h"
 static void gameAction(Str path,I cmd){
+ if(cmd==652){smartAffinity(path);return;}
+ if(cmd==653||cmd==654){shareProfile(path,cmd==654);return;}
  if(cmd==643){customize(path);return;}
  if(cmd==645){preference(path,3);return;}
  Profile*p=editProfile(path);if(!p)return;
- if(cmd==639)p->excluded=!p->excluded;
+ if(cmd>=647&&cmd<=651){
+  if(!ask(window,L"Activate this preset when game optimization is enabled? Competitive uses High CPU and GPU. AAA uses Above Normal. Streaming keeps Normal CPU. Low-End uses Above Normal CPU and boost. Smart chooses by game name, logical CPUs and OBS. Incomplete presets are rolled back."))return;
+  p->mode=cmd-642;
+ }else if(cmd==639)p->excluded=!p->excluded;
  else if(cmd==646){
   if(!ask(window,L"Remove this game's profile? Automatic detection may still recognize it."))return;
   D was=p->excluded;zero(*p);p->excluded=was;copy(p->custom.path,path);
@@ -98,8 +108,12 @@ static void addOptions(H root,Target*game){
  item(root,503,L"Restore Default Settings...",0,0);
  H g=menu();
  item(g,504,L"Enable Automatic Game Optimization",options.optimize,0);
+ item(g,516,L"Use Smart Game Boost by default",options.detect&SMART_DEFAULT,0);
+ item(g,517,L"Background Optimizer during games",options.detect&QUIET_BACKGROUND,0);
+ item(g,519,L"Stop automation and restore...",0,0);
  item(g,505,L"Automatically Detect Games",options.detect&1,0);
  item(g,515,L"Include Steam and Epic Games libraries",options.detect&2,!(options.detect&1));
+ item(g,536,L"Include Xbox, EA and Ubisoft folders",options.detect&OTHER_STORES,!(options.detect&1));
  item(g,506,L"Exclude Games from Pulse Balance",options.protect,0);
  item(g,507,L"Restore Settings When Game Exits",options.restore,0);
  item(g,508,L"Show Optimization Notifications",options.notify,0);
@@ -130,12 +144,27 @@ static void optionCommand(I cmd,Target*game){
    tmp->pressure=85;tmp->share=15;tmp->delay=5;tmp->cooldown=30;tmp->detect=3;tmp->protect=tmp->restore=tmp->notify=1;saveAutomation(1);
   }return;
  case 504:
-  if(!draft.optimize&&!ask(window,L"Apply approved profiles automatically, including to running games? Detected games use Performance Gaming (High CPU and GPU, Normal memory, Efficiency Mode off, Thread Boost on). Library detection can include non-game apps in game folders. Saved profiles and manual rules take precedence."))return;
+  if(!draft.optimize&&!ask(window,L"Apply approved profiles automatically, including to running games? Unless Smart is selected, detected games use Performance Gaming (High CPU and GPU, Normal memory, Efficiency Mode off, Thread Boost on). Library detection can include non-game apps in game folders. Saved profiles and manual rules take precedence."))return;
   draft.optimize=!draft.optimize;break;
+ case 516:
+  if(!(draft.detect&SMART_DEFAULT)&&!ask(window,L"Choose Streaming for OBS, Low-End on up to four logical CPUs, Competitive for known e-sports games, AAA otherwise? This can raise CPU and GPU priority."))return;
+  draft.detect^=SMART_DEFAULT;break;
+ case 517:
+  if(!(draft.detect&QUIET_BACKGROUND)&&!ask(window,L"While a game profile is active, temporarily lower eligible background browsers and chat apps using 2% CPU or more for the configured delay?"))return;
+  draft.detect^=QUIET_BACKGROUND;break;
+ case 518:
+  if(!(draft.detect&AUTO_UPDATE)&&!ask(window,L"Check GitHub at startup and every 24 hours? Installation always needs confirmation."))return;
+  draft.detect^=AUTO_UPDATE;break;
+ case 519:
+  if(!ask(window,L"Disable automatic optimization and Pulse Balance and restore temporary settings? Saved profiles and Always rules are kept."))return;
+  draft.optimize=draft.balance=0;draft.restore=1;draft.detect&=~QUIET_BACKGROUND;break;
  case 505:draft.detect^=1;break;
  case 515:
   if(!(draft.detect&2)&&!ask(window,L"Recognize visible apps in Steam and Epic game folders? Non-game apps in these folders may also match. Use Disable for This Game to exclude individual programs."))return;
   draft.detect^=2;break;
+ case 536:
+  if(!(draft.detect&OTHER_STORES)&&!ask(window,L"Apply automatic detection to visible apps in XboxGames, EA Games, Origin Games and Ubisoft game folders? Tools in game folders may also match."))return;
+  draft.detect^=OTHER_STORES;break;
  case 506:draft.protect=!draft.protect;break;
  case 507:
   if(draft.restore&&!ask(window,L"Keep an approved system-wide power plan active after the last game closes? Per-process changes expire automatically."))return;

@@ -10,6 +10,11 @@ I lstrcmpiW(Str a,Str b){
 }
 #endif
 int main(void){
+ assert(extraFolder(L"D:\\XboxGames\\Game\\Content\\game.exe"));
+ assert(extraFolder(L"D:\\EA Games\\Game\\game.exe"));
+ assert(extraFolder(L"D:\\Ubisoft Game Launcher\\games\\Game\\game.exe"));
+ assert(!extraFolder(L"D:\\otherXboxGames\\Game\\game.exe"));
+ assert(!extraFolder(L"D:\\EA Games\\helper.exe"));
  assert(storeFolder(L"C:\\Program Files (x86)\\Steam\\steamapps\\common\\Odd Game\\Run.exe"));
  assert(storeFolder(L"D:\\SteamLibrary\\SteamApps\\Common\\Future\\Bin\\Game.exe"));
  assert(storeFolder(L"C:\\Users\\Me\\Epic Games\\One\\X.exe"));

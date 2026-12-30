@@ -7,6 +7,7 @@ static I (*gpuSet)(H,D),(*gpuGet)(H,D*);
 static D (*readAC)(Guid*),(*writeAC)(const Guid*),(*readDC)(Guid*),(*writeDC)(const Guid*);
 #define PROC(var,module,name) var=(void*)GetProcAddress(module,#name)
 typedef struct {D id;S group;B index,eff;} Core;
+static B physicalCore[MAXCPU];
 static Core cores[MAXCPU];
 static D ncpu,nsets,layout;
 static S groups;
@@ -42,9 +43,9 @@ static void hardware(void){
     Core c={v[2],(S)v[3],buf[i+14],buf[i+18]};
     D j=nsets++;
     while(j&&(cores[j-1].group>c.group||(cores[j-1].group==c.group&&cores[j-1].index>c.index))){
-     cores[j]=cores[j-1];j--;
+     cores[j]=cores[j-1];physicalCore[j]=physicalCore[j-1];j--;
     }
-    cores[j]=c;
+    cores[j]=c;physicalCore[j]=buf[i+15];
    }
    i+=size;
   }

@@ -12,13 +12,16 @@ set "_CL_="
 set "LINK="
 set "_LINK_="
 set "opts=/nologo /std:c17 /utf-8 /O2 /MT /W3 /GS /sdl /guard:cf /Gy /Gw /D_CRT_SECURE_NO_WARNINGS"
-set "libs=kernel32.lib user32.lib advapi32.lib shell32.lib gdi32.lib dwmapi.lib powrprof.lib ole32.lib"
+set "libs=kernel32.lib user32.lib advapi32.lib shell32.lib gdi32.lib dwmapi.lib powrprof.lib ole32.lib bcrypt.lib"
 set "flags=/MACHINE:X64 /STACK:8388608,131072 /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT /GUARD:CF /CETCOMPAT /MANIFEST:NO /INCREMENTAL:NO /OPT:REF,ICF /DEBUG:NONE"
 set "ps=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
 cl /nologo /std:c17 /utf-8 /MT /GS tests\policy.c /Fobuild\policy.obj /Febuild\policy.exe || exit /b 1
 build\policy.exe || exit /b 1
 cl %opts% tests\automation.c /Fobuild\automation.obj /Febuild\automation.exe kernel32.lib || exit /b 1
 build\automation.exe || exit /b 1
+cl %opts% tests\frames.c /Fobuild\frames.obj /Febuild\frames.exe kernel32.lib || exit /b 1
+build\frames.exe || exit /b 1
+"%ps%" -NoProfile -NonInteractive -Command "if ((Get-FileHash -LiteralPath 'assets\PresentMon-2.6.1-x64.exe' -Algorithm SHA256 -ErrorAction Stop).Hash -ne '809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a') {throw 'Unexpected PresentMon binary'}" || exit /b 1
 rc /nologo /fo build\app.res assets\app.rc || exit /b 1
 cl %opts% src\main.c /Fobuild\main.obj /Fedist\Pulse.exe build\app.res %libs% /link /SUBSYSTEM:WINDOWS %flags% || exit /b 1
 if /i "%~1"=="signed" (

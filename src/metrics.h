@@ -1,6 +1,7 @@
 #pragma once
 typedef struct {Str name;D status;double value;} CounterValue;
-static H query,counter;
+static H query,counter,thermal;
+static I zoneC=-1;
 static I (*collect)(H),(*arrayValues)(H,D,D*,D*,CounterValue*);
 static void initGPU(void){
  static I tried;if(tried)return;tried=1;
@@ -10,13 +11,28 @@ static void initGPU(void){
  PROC(openQuery,mod,PdhOpenQueryW);PROC(addCounter,mod,PdhAddEnglishCounterW);
  PROC(collect,mod,PdhCollectQueryData);PROC(arrayValues,mod,PdhGetFormattedCounterArrayW);
  if(openQuery&&addCounter&&collect&&arrayValues&&!openQuery(0,0,&query)){
+  if(addCounter(query,L"\\Thermal Zone Information(*)\\Temperature",0,&thermal))thermal=0;
   if(addCounter(query,L"\\GPU Engine(*)\\Utilization Percentage",0,&counter))counter=0;
  }
 }
 static I gpuSample(void){
  initGPU();
  for(D i=0;i<nr;i++)rows[i].gpu=-1;
- if(!counter||collect(query))return -1;
+ zoneC=-1;
+ if(!query||collect(query))return -1;
+ if(thermal){
+  D bytes=0,num=0;arrayValues(thermal,0x8200,&bytes,&num,0);
+  if(bytes&&bytes<1048576){
+   CounterValue*z=calloc(1,bytes);
+   if(z&&!arrayValues(thermal,0x8200,&bytes,&num,z)){
+    for(D i=0;i<num;i++)if(z[i].status<=1&&z[i].value>=273&&z[i].value<430){
+     I c=(I)(z[i].value+0.35)-273;if(c>zoneC)zoneC=c;
+    }
+   }
+   free(z);
+  }
+ }
+ if(!counter)return -1;
  D size=0,n=0;
  arrayValues(counter,0x200,&size,&n,0);
  if(!size||size>16777216)return -1;

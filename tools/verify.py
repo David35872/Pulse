@@ -67,7 +67,12 @@ def check(file):
     assert u32(pe+12)==0 and u32(pe+16)==0
     assert u32(opt+112+6*8)==0
     assert "BCryptGenRandom" in imports
-    assert not any(token in b for token in (b".pdb",b"/workspace/",b"RSDS"))
+    official=Path("assets/PresentMon-2.6.1-x64.exe").read_bytes()
+    assert hashlib.sha256(official).hexdigest()=="809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a"
+    assert b.count(official)==(0 if file.name=="PulseCheck.exe" else 1)
+    # Intel's original resource retains its upstream CodeView record.
+    pulse_bytes=b.replace(official,b"")
+    assert not any(token in pulse_bytes for token in (b".pdb",b"/workspace/",b"RSDS"))
     ico=Path("assets/pulse.ico").read_bytes()
     group=resource(14,1)
     assert group[:6]==ico[:6] and unpack_from("<H",group,4)[0]==7
@@ -78,12 +83,22 @@ def check(file):
         assert resource(3,unpack_from("<H",group,a+12)[0])==ico[offset:offset+size]
     ET.fromstring(resource(24,1))
     assert b'asInvoker' in resource(24,1)
-    for t in (file.name,"10.1.0.0", "InternalName","FileDescription","ProductName"):
+    for t in (file.name,"11.0.1.0", "InternalName","FileDescription","ProductName"):
         assert t.encode("utf-16le") in resource(16,1)
     if file.name=="PulseSetup.exe":
         assert resource(10,101)==Path("dist/Pulse.exe").read_bytes()
     if file.name=="Pulse.exe":
         assert Path("Pulse.exe").read_bytes()==b
+        pm=resource(10,102)
+        assert pm==Path("assets/PresentMon-2.6.1-x64.exe").read_bytes()
+        assert len(pm)==980320 and hashlib.sha256(pm).hexdigest()=="809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a"
+        assert resource(10,103)==Path("assets/PresentMon-LICENSE.txt").read_bytes()
+        assert resource(10,104)==Path("assets/PresentMon-THIRD_PARTY.txt").read_bytes()
+        assert {"BCryptHash","BCryptOpenAlgorithmProvider","BCryptCloseAlgorithmProvider"}<=imports
+        assert "Choose PresentMon CLI".encode("utf-16le") not in b
+        assert "msBetweenPresents".encode("ascii") in b
+        assert all(("--"+arg).encode("utf-16le") in pm for arg in ("output_stdout","v1_metrics","no_console_stats","no_track_input","timed","terminate_after_timed","terminate_on_proc_exit","session_name","terminate_existing_session","process_id"))
+        print("PASS - embedded PresentMon CLI 2.6.1 x64, official SHA-256, license notices and command options")
         assert "Pulse Process Manager".encode("utf-16le") in resource(16,1)
         assert {"IsProcessCritical","QueryFullProcessImageNameW","Shell_NotifyIconW","SetProcessAffinityMask",
                 "PowerEnumerate","SetPriorityClass","SetProcessPriorityBoost"}<=imports
